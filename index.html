@@ -1,0 +1,3175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>限界！共通テスト 2DAYS（3D受験会場・完全版）</title>
+  <meta name="description" content="3Dの受験会場で共通テスト2日間（1000点満点）に挑むサバイバル試験ゲーム！隣の貧乏ゆすり、ゲロ延長、ハイリスクなカンニング＆別室事情聴取まで完全再現。">
+  <!-- Open Graph / X (Twitter) Card -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="限界！共通テスト 2DAYS（3D受験会場・完全版）">
+  <meta property="og:description" content="3Dの受験会場で共通テスト2日間（1000点満点）に挑め！ゲロ延長・カンニング・別室事情聴取あり。スマホ＆PCで今すぐ受験可能！">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="限界！共通テスト 2DAYS（3D受験会場・完全版）">
+  <meta name="twitter:description" content="3Dの受験会場で共通テスト2日間（1000点満点）に挑め！ゲロ延長・カンニング・別室事情聴取あり。">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #0f172a;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-serif-jp { font-family: 'Noto Serif JP', serif; }
+
+    #viewport-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      cursor: grab;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .pointer-auto { pointer-events: auto; }
+
+    .paper-glass {
+      background-color: rgba(252, 251, 247, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(214, 211, 201, 0.96);
+    }
+
+    /* マークシート楕円 */
+    .mark-oval {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 30px;
+      border: 2px solid #c2410c;
+      border-radius: 9999px;
+      font-weight: 900;
+      font-size: 0.8rem;
+      color: #c2410c;
+      background-color: #fff;
+      transition: all 0.12s ease;
+      flex-shrink: 0;
+    }
+    .choice-btn:hover:not(:disabled) .mark-oval {
+      background-color: #ffedd5;
+      transform: scale(1.06);
+    }
+    .choice-btn.selected .mark-oval {
+      background-color: #18181b;
+      border-color: #18181b;
+      color: #18181b;
+      box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.25);
+    }
+
+    .cheat-highlight {
+      border-color: #eab308 !important;
+      background: linear-gradient(90deg, #fef9c3, #fde047, #fef9c3) !important;
+      box-shadow: 0 0 14px rgba(234, 179, 8, 0.85) !important;
+    }
+
+    /* 演出オーバーレイ（常にクリック透過） */
+    .danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      box-shadow: inset 0 0 75px rgba(220, 38, 38, 0.9);
+      animation: dangerBlink 0.45s infinite alternate;
+    }
+    @keyframes dangerBlink {
+      from { opacity: 0.15; }
+      to { opacity: 0.85; }
+    }
+
+    .vomit-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      background: radial-gradient(circle, rgba(132, 204, 22, 0.15) 20%, rgba(77, 124, 15, 0.72) 100%);
+    }
+
+    .caught-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+      box-shadow: inset 0 0 90px rgba(15, 23, 42, 0.75);
+      animation: heartPulse 1.1s infinite ease-in-out;
+    }
+    @keyframes heartPulse {
+      0%, 100% { box-shadow: inset 0 0 60px rgba(127, 29, 29, 0.25); }
+      45% { box-shadow: inset 0 0 110px rgba(127, 29, 29, 0.55); }
+    }
+
+    /* 隣の貧乏ゆすり連続振動 */
+    .jiggle-screen {
+      animation: jiggleShake 0.085s infinite linear;
+    }
+    @keyframes jiggleShake {
+      0%   { transform: translate(0px, 0px); }
+      25%  { transform: translate(-2.5px, 2px); }
+      50%  { transform: translate(2.5px, -2px); }
+      75%  { transform: translate(-2px, -1.5px); }
+      100% { transform: translate(2px, 1.5px); }
+    }
+
+    .game-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .game-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+    .game-btn:active:not(:disabled) { transform: translateY(2px); }
+
+    .select-pill.active {
+      background-color: #065f46;
+      color: #ffffff;
+      border-color: #064e3b;
+      box-shadow: 0 2px 6px rgba(6, 95, 70, 0.35);
+    }
+
+    .scroll-modal {
+      max-height: 92vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  </style>
+</head>
+<body>
+
+<div id="viewport-root">
+  <!-- 3Dレンダリングキャンバス -->
+  <div id="canvas-container"></div>
+
+  <!-- 演出オーバーレイ -->
+  <div id="danger-overlay" class="danger-vignette hidden"></div>
+  <div id="vomit-overlay" class="vomit-vignette hidden"></div>
+  <div id="caught-overlay" class="caught-vignette hidden"></div>
+
+  <!-- UIオーバーレイ層 -->
+  <div id="ui-layer">
+
+    <!-- ==========================================
+         1. タイトル＆願書選択画面
+         ========================================== -->
+    <div id="screen-title" class="pointer-auto fixed inset-0 flex items-center justify-center p-2 sm:p-4 bg-black/45 backdrop-blur-[2px]">
+      <div class="paper-glass rounded-2xl w-full max-w-2xl p-4 sm:p-6 space-y-3.5 scroll-modal">
+        <div class="text-center border-b-2 border-gray-800 pb-2.5">
+          <div class="inline-block bg-emerald-800 text-amber-300 font-bold text-[11px] px-3 py-0.5 rounded-full tracking-widest mb-1">
+            令和8年度 大学入学共通テスト 3D試験室
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+            限界！共通テスト 2DAYS
+          </h1>
+          <p class="text-xs sm:text-sm font-bold text-emerald-800">
+            〜 本番さながら！マーク変更対応＆全日程終了後に一括自己採点 〜
+          </p>
+        </div>
+
+        <!-- STEP 1: コース選択 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="bg-gray-900 text-white text-[11px] font-black px-2 py-0.5 rounded">STEP 1</span>
+            <h2 class="font-bold text-sm text-gray-900">志望コースを選択（両方1000点満点）</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="course-bunkei" class="border-2 border-emerald-700 bg-emerald-50 text-emerald-900 rounded-xl p-2.5 text-left game-btn">
+              <div class="font-black text-sm flex items-center justify-between">
+                <span>📚 文系</span>
+                <span class="text-[10px] bg-emerald-700 text-white px-2 py-0.5 rounded-full">全10科目</span>
+              </div>
+              <p class="text-[11px] text-gray-600 mt-0.5 leading-tight">社会2(各100)＋理科基礎2(各50)＋固定6</p>
+            </button>
+            <button type="button" id="course-rikei" class="border-2 border-gray-300 bg-white text-gray-700 rounded-xl p-2.5 text-left game-btn">
+              <div class="font-black text-sm flex items-center justify-between">
+                <span>🔬 理系</span>
+                <span class="text-[10px] bg-indigo-700 text-white px-2 py-0.5 rounded-full">全9科目</span>
+              </div>
+              <p class="text-[11px] text-gray-600 mt-0.5 leading-tight">社会1(100)＋専門理科2(各100)＋固定6</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: 出題数モード選択 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="bg-gray-900 text-white text-[11px] font-black px-2 py-0.5 rounded">STEP 2</span>
+            <h2 class="font-bold text-sm text-gray-900">1科目あたりの出題数を選択</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="mode-3q" class="border-2 border-amber-600 bg-amber-50 text-amber-950 rounded-xl p-2 text-left game-btn">
+              <div class="font-black text-xs sm:text-sm">⚡ 1科目 3問バージョン</div>
+              <p class="text-[10px] text-gray-600">サクッと遊べる標準モード</p>
+            </button>
+            <button type="button" id="mode-5q" class="border-2 border-gray-300 bg-white text-gray-700 rounded-xl p-2 text-left game-btn">
+              <div class="font-black text-xs sm:text-sm">🔥 1科目 5問バージョン</div>
+              <p class="text-[10px] text-gray-600">ガチ試験モード（たっぷり出題）</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 3: 社会選択 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="bg-gray-900 text-white text-[11px] font-black px-2 py-0.5 rounded">STEP 3</span>
+              <h2 id="social-step-title" class="font-bold text-xs sm:text-sm text-gray-900">地理歴史・公民（2科目選択 / 各100点）</h2>
+            </div>
+            <span id="social-status" class="text-xs font-bold text-emerald-700">2/2 選択済</span>
+          </div>
+          <div id="social-options" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <!-- STEP 4: 理科選択 -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="bg-gray-900 text-white text-[11px] font-black px-2 py-0.5 rounded">STEP 4</span>
+              <h2 id="science-step-title" class="font-bold text-xs sm:text-sm text-gray-900">理科基礎（2科目選択 / 各50点）</h2>
+            </div>
+            <span id="science-status" class="text-xs font-bold text-emerald-700">2/2 選択済</span>
+          </div>
+          <div id="science-options" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- ルール案内 -->
+        <div class="bg-gray-900/5 border border-gray-300 rounded-xl p-2.5 text-[11px] text-gray-700 space-y-0.5">
+          <div><strong>📝 本番仕様＆マーク修正：</strong>試験中は正誤や得点が一切出ません。制限時間内なら何度でも選び直し・消去＆タブ移動が可能！</div>
+          <div><strong>🎧 環境音＆3D：</strong>鉛筆の筆記音・紙めくり音・空調ノイズを合成。隣の貧乏ゆすりで画面が振動します。</div>
+          <div><strong>👀 カンニング＆🤮 ゲロ：</strong>カンニング発覚時は机に呼出用紙が置かれ試験後に別室聴取。ゲロ延長は2日間で1回限り+20秒。</div>
+        </div>
+
+        <button type="button" id="btn-start-game" class="w-full py-3 bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-base rounded-xl shadow-lg border-b-4 border-emerald-900 game-btn flex items-center justify-center gap-2">
+          <span>🎫</span><span>1日目の試験会場へ着席する</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         2. 科目開始カットイン
+         ========================================== -->
+    <div id="screen-subject-intro" class="hidden pointer-auto fixed inset-0 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
+      <div class="bg-[#1c3b2b] border-4 border-[#7c4d25] rounded-2xl p-7 sm:p-10 text-center text-white shadow-2xl max-w-md w-full space-y-3">
+        <div id="intro-day-badge" class="inline-block bg-amber-400 text-gray-900 font-black px-4 py-1 rounded-full text-xs sm:text-sm">1日目 第1限</div>
+        <h2 id="intro-subject-name" class="text-3xl sm:text-4xl font-black tracking-wider">日本史探究</h2>
+        <div id="intro-meta" class="text-sm font-bold text-amber-200">配点：100点 ／ 1問 20秒</div>
+        <p id="intro-subject-desc" class="text-xs text-emerald-100">全3問・マークシート方式</p>
+        <p class="text-xs text-emerald-300 animate-pulse pt-1">試験監督「それでは、始めてください！」</p>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         3. 試験中HUD（正誤は一切表示しない）
+         ========================================== -->
+    <div id="screen-quiz" class="hidden w-full h-full flex flex-col justify-between p-2 sm:p-3">
+
+      <!-- 上部HUD -->
+      <div class="pointer-auto w-full max-w-4xl mx-auto space-y-1.5">
+        <div class="bg-gray-900/90 backdrop-blur-md text-white rounded-xl px-3 py-2 shadow-lg border border-white/15 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="quiz-day-label" class="bg-amber-400 text-gray-900 text-[11px] font-black px-2 py-0.5 rounded">1日目</span>
+            <span id="quiz-subject-label" class="font-black text-sm sm:text-base">日本史探究</span>
+            <span id="quiz-qnum-label" class="text-xs text-gray-300 font-mono">1/3</span>
+          </div>
+
+          <!-- 監督警戒度 -->
+          <div class="flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-lg text-xs font-bold border border-white/15">
+            <span>👮</span>
+            <span id="proctor-status-text" class="text-emerald-300">安全（遠）</span>
+            <span class="text-gray-400">|</span>
+            <span id="cheat-rate-badge" class="text-amber-300 font-mono">成功率 45%</span>
+          </div>
+
+          <!-- タイマー＆音声コントロール -->
+          <div class="flex items-center gap-1.5">
+            <div class="flex items-baseline gap-1 mr-1">
+              <span class="text-[10px] text-gray-400">この問題</span>
+              <span id="quiz-timer-text" class="font-mono font-black text-lg sm:text-xl text-emerald-400 w-12 text-right">20.0</span>
+              <span class="text-[10px] text-gray-400">秒</span>
+            </div>
+            <button type="button" id="ambient-btn" class="bg-emerald-700/85 hover:bg-emerald-600 border border-white/25 rounded-lg px-2 py-1 text-[11px] font-bold game-btn" title="環境音ON/OFF">
+              🎧 <span id="ambient-label">環境音ON</span>
+            </button>
+            <input id="ambient-volume" type="range" min="0" max="1" step="0.05" value="0.8" class="w-14 sm:w-16 accent-emerald-400 cursor-pointer" title="環境音の音量">
+            <button type="button" id="mute-btn" class="bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg px-2 py-1 text-xs font-bold game-btn" title="全音声ミュート">
+              <span id="mute-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 残り時間ゲージ -->
+        <div class="w-full h-2 bg-black/50 rounded-full overflow-hidden border border-white/10">
+          <div id="quiz-timer-bar" class="h-full bg-emerald-500 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+
+        <!-- 視点ボタン ＋ 会場実況 -->
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex flex-wrap gap-1">
+            <button type="button" data-view="front" class="view-btn bg-gray-900/80 hover:bg-gray-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/20 game-btn">🏫 正面</button>
+            <button type="button" data-view="right" class="view-btn bg-gray-900/80 hover:bg-gray-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/20 game-btn">👀 右隣</button>
+            <button type="button" data-view="aisle" class="view-btn bg-gray-900/80 hover:bg-gray-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/20 game-btn">👮 通路・監督</button>
+            <button type="button" data-view="left"  class="view-btn bg-gray-900/80 hover:bg-gray-800 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg border border-white/20 game-btn">❄️ 窓側</button>
+          </div>
+
+          <div class="bg-gray-900/80 text-amber-200 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-amber-400/30 max-w-xs sm:max-w-md truncate">
+            <span class="text-amber-400 mr-1">●</span><span id="classroom-ticker">鉛筆がマークシートを走る音だけが響いている…</span>
+          </div>
+        </div>
+
+        <!-- 不正発覚後にずっと表示される机上の警告用紙リマインダー -->
+        <div id="warning-slip-banner" class="hidden bg-white/95 border-2 border-red-700 text-red-900 rounded-lg px-3 py-1.5 shadow-lg flex items-center justify-between gap-2 text-xs font-black">
+          <div class="flex items-center gap-2">
+            <span class="bg-red-700 text-white text-[10px] px-1.5 py-0.5 rounded">机上に置かれた紙</span>
+            <span>「不正行為が確認されました。試験終了後、別室に来てください。」</span>
+          </div>
+          <span class="text-[10px] text-red-600 animate-pulse shrink-0">💓 動悸が止まらない…</span>
+        </div>
+      </div>
+
+      <!-- 下部：問題用紙パネル -->
+      <div class="pointer-auto w-full max-w-3xl mx-auto">
+        <div id="question-panel" class="paper-glass rounded-xl p-3 sm:p-4 space-y-2.5 max-h-[58vh] overflow-y-auto">
+          <!-- 同科目内の問題切り替えタブ -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-gray-300 pb-2">
+            <div id="question-tabs" class="flex flex-wrap gap-1.5"></div>
+            <div id="mark-feedback-toast" class="text-[11px] font-bold text-stone-700 bg-stone-200/90 px-2.5 py-0.5 rounded-full transition-opacity duration-200 opacity-0">
+              マーク済
+            </div>
+          </div>
+
+          <!-- リスニング専用バー -->
+          <div id="listening-controls" class="hidden bg-indigo-50/95 border border-indigo-200 rounded-lg p-2 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="btn-play-audio" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3 py-1 rounded-lg shadow flex items-center gap-1 game-btn">
+                <span>🔊</span><span>英文を再再生</span>
+              </button>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-indigo-900 cursor-pointer bg-white px-2 py-0.5 rounded border border-indigo-200">
+                <input type="checkbox" id="toggle-subtitle" class="w-3.5 h-3.5 accent-indigo-600">
+                <span>字幕を表示</span>
+              </label>
+            </div>
+            <div id="listening-subtitle" class="hidden bg-white p-1.5 rounded border border-indigo-100 text-xs font-mono text-gray-800 italic"></div>
+          </div>
+
+          <!-- 計算メモ帳 -->
+          <div id="calc-memo-wrapper" class="hidden">
+            <button type="button" id="btn-toggle-memo" class="text-[11px] font-bold text-teal-900 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-0.5 rounded-lg game-btn">
+              📝 <span id="memo-toggle-label">計算メモ帳を開く</span>
+            </button>
+            <textarea id="calc-memo-area" rows="2" placeholder="途中式や数値を自由にメモ…" class="hidden mt-1 w-full p-1.5 text-xs font-mono bg-amber-50/90 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+          </div>
+
+          <!-- 問題文 -->
+          <div id="quiz-question-text" class="text-xs sm:text-sm font-bold text-gray-900 leading-relaxed"></div>
+
+          <!-- 4択マークシート -->
+          <div id="quiz-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+
+          <!-- ロック通知 -->
+          <div id="quiz-locked-banner" class="hidden rounded-lg px-3 py-1.5 bg-amber-100 border border-amber-400 text-amber-900 text-xs font-black text-center">
+            ⏰ この問題の制限時間は終了しました（マーク変更不可）
+          </div>
+
+          <!-- 問題移動＆科目終了ナビゲーション -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-200">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-prev-question" class="bg-stone-200 hover:bg-stone-300 text-gray-900 font-bold text-xs px-3 py-1.5 rounded-lg game-btn">◀ 前の問題</button>
+              <button type="button" id="btn-next-question" class="bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg game-btn">次の問題へ ➔</button>
+            </div>
+            <button type="button" id="btn-finish-subject" class="bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs px-3.5 py-1.5 rounded-lg shadow border-b-2 border-emerald-900 game-btn">
+              ✅ この科目を終了して次へ
+            </button>
+          </div>
+
+          <!-- 特殊コマンド -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button type="button" id="btn-vomit" class="bg-gradient-to-b from-lime-500 to-lime-600 hover:from-lime-400 hover:to-lime-500 text-white rounded-lg py-1.5 px-2 shadow border-b-2 border-lime-800 game-btn flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black">
+              <span>🤮</span><span id="vomit-btn-label">ゲロを吐く (+20秒 / 残1)</span>
+            </button>
+            <button type="button" id="btn-cheat" class="bg-gradient-to-b from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white rounded-lg py-1.5 px-2 shadow border-b-2 border-red-900 game-btn flex items-center justify-center gap-1.5 text-xs sm:text-sm font-black">
+              <span>👀</span><span id="cheat-btn-label">カンニング (成功率 45%)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         4. 1日目終了・休憩画面（得点は出さない）
+         ========================================== -->
+    <div id="screen-day1-result" class="hidden pointer-auto fixed inset-0 flex items-center justify-center p-3 bg-black/55 backdrop-blur-xs">
+      <div class="paper-glass rounded-2xl w-full max-w-xl p-5 sm:p-6 space-y-4 scroll-modal">
+        <div class="text-center border-b-2 border-gray-800 pb-3">
+          <span class="inline-block bg-indigo-100 text-indigo-800 font-bold text-xs px-3 py-0.5 rounded-full">DAY 1 FINISHED</span>
+          <h2 class="font-serif-jp text-2xl font-black text-gray-900 mt-1">1日目 試験終了</h2>
+          <p id="day1-mental-msg" class="text-xs text-gray-700 mt-1 leading-relaxed"></p>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950 font-bold text-center">
+          ※ 本番同様、1日目終了時点では自己採点（正誤・得点）は分かりません。<br>2日目の全科目が終了した後に一括で結果が発表されます！
+        </div>
+
+        <div id="day1-subject-list" class="space-y-1.5"></div>
+
+        <button type="button" id="btn-go-day2" class="w-full py-3.5 bg-gradient-to-r from-indigo-700 to-blue-700 hover:from-indigo-600 hover:to-blue-600 text-white font-black text-base rounded-xl shadow-lg border-b-4 border-indigo-900 game-btn">
+          🌅 2日目の試験へ進む
+        </button>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         5. 別室 事情聴取イベント画面（不正発覚時）
+         ========================================== -->
+    <div id="screen-interrogation" class="hidden pointer-auto fixed inset-0 flex items-center justify-center p-3 sm:p-6 bg-slate-950/92 backdrop-blur-md">
+      <div class="w-full max-w-2xl bg-slate-900 border-2 border-slate-600 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-b from-slate-800 to-slate-900 p-4 sm:p-5 border-b border-slate-700">
+          <div class="flex items-center justify-between text-xs text-red-400 font-mono mb-3">
+            <span>● 試験本部 別室（第2会議室）</span>
+            <span id="interrog-step-badge">事情聴取 1 / 3</span>
+          </div>
+          <div class="flex items-end justify-center gap-6 sm:gap-10 py-2">
+            <div class="text-center opacity-80">
+              <div class="text-3xl sm:text-4xl">🧑‍💼</div>
+              <div class="text-[10px] text-slate-400 mt-1">副監督官A</div>
+            </div>
+            <div class="text-center">
+              <div class="text-5xl sm:text-6xl">👮‍♂️</div>
+              <div class="text-xs font-bold text-amber-300 mt-1">試験監督長</div>
+            </div>
+            <div class="text-center opacity-80">
+              <div class="text-3xl sm:text-4xl">👩‍💼</div>
+              <div class="text-[10px] text-slate-400 mt-1">副監督官B</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="bg-slate-950/80 border border-slate-700 rounded-xl p-4 min-h-[110px]">
+            <div id="interrog-speaker" class="text-xs font-black text-amber-400 mb-1.5">試験監督長</div>
+            <p id="interrog-text" class="text-sm sm:text-base text-slate-100 leading-relaxed font-serif-jp whitespace-pre-line"></p>
+          </div>
+          <div id="interrog-choices" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         6. 最終結果（成績通知表 ＋ 全問自己採点・解説レビュー）
+         ========================================== -->
+    <div id="screen-final-result" class="hidden pointer-auto fixed inset-0 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-xs">
+      <div class="paper-glass rounded-2xl w-full max-w-4xl p-4 sm:p-6 space-y-5 scroll-modal">
+
+        <div class="border-b-4 border-double border-gray-800 pb-2.5 text-center">
+          <p class="text-[11px] font-serif-jp tracking-widest text-gray-500">令和8年度 大学入学共通テスト</p>
+          <h2 class="font-serif-jp text-2xl sm:text-3xl font-black text-gray-900">成績通知表 ＆ 全問自己採点・解説</h2>
+          <p id="final-course-badge" class="inline-block mt-1 text-xs font-bold bg-gray-900 text-white px-3 py-0.5 rounded-full"></p>
+        </div>
+
+        <div class="bg-white/95 border-2 border-gray-800 rounded-xl p-4 text-center space-y-1">
+          <div class="text-xs font-bold text-gray-500">2日間 総合得点</div>
+          <div class="flex items-baseline justify-center gap-2">
+            <span id="final-total-score" class="font-mono font-black text-4xl sm:text-5xl text-gray-900">0</span>
+            <span class="text-base font-bold text-gray-500">/ 1000 点</span>
+          </div>
+          <div id="final-invalid-notice" class="hidden text-xs sm:text-sm font-black text-red-700 pt-1">
+            ※ 不正行為認定により公式成績は全教科・全科目無効（0点）となりました（素点参考：<span id="final-raw-score">0</span>点）
+          </div>
+          <!-- ステータスバッジ（ゲロ・カンニング・別室） -->
+          <div id="final-status-badges" class="flex flex-wrap items-center justify-center gap-1.5 pt-2"></div>
+        </div>
+
+        <!-- X (Twitter) シェアセクション -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-3 shadow-lg border border-slate-700">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-black tracking-wider text-slate-300">📣 受験結果をXでシェアしよう！</span>
+            <span id="copy-toast" class="text-[11px] font-black text-emerald-400 opacity-0 transition-opacity duration-200">✅ コピーしました！</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" id="btn-share-x" class="sm:col-span-1 py-3 px-4 bg-black hover:bg-neutral-800 text-white font-black text-sm rounded-xl border border-neutral-600 shadow-md game-btn flex items-center justify-center gap-2">
+              <span class="text-base leading-none">𝕏</span><span>結果をシェアする</span>
+            </button>
+            <button type="button" id="btn-save-card" class="py-3 px-4 bg-emerald-700 hover:bg-emerald-600 text-white font-black text-xs sm:text-sm rounded-xl border border-emerald-500 shadow-md game-btn flex items-center justify-center gap-1.5">
+              <span>📸</span><span>結果画像を保存（X添付用）</span>
+            </button>
+            <button type="button" id="btn-copy-share" class="py-3 px-4 bg-slate-700 hover:bg-slate-600 text-white font-black text-xs sm:text-sm rounded-xl border border-slate-500 shadow-md game-btn flex items-center justify-center gap-1.5">
+              <span>🔗</span><span>テキストをコピー</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-white/95 border border-gray-300 rounded-xl p-3">
+            <div class="flex justify-between items-center border-b border-gray-300 pb-1.5 mb-2">
+              <span class="font-black text-xs text-gray-800">1日目（社会・国語・英語）</span>
+              <span id="final-day1-sub" class="font-mono font-bold text-xs text-emerald-800">0 / 600</span>
+            </div>
+            <div id="final-day1-list" class="space-y-1.5 text-xs"></div>
+          </div>
+          <div class="bg-white/95 border border-gray-300 rounded-xl p-3">
+            <div class="flex justify-between items-center border-b border-gray-300 pb-1.5 mb-2">
+              <span class="font-black text-xs text-gray-800">2日目（理科・数学・情報）</span>
+              <span id="final-day2-sub" class="font-mono font-bold text-xs text-indigo-800">0 / 400</span>
+            </div>
+            <div id="final-day2-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- 全問自己採点・解説レビュー -->
+        <div class="bg-white/95 border-2 border-gray-800 rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-300 pb-2">
+            <div>
+              <h3 class="font-black text-base text-gray-900">📖 全問 自己採点・解説レビュー</h3>
+              <p class="text-[11px] text-gray-500">あなたが選んだマークと正解・解説を全問確認できます</p>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs font-bold text-rose-800 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg cursor-pointer">
+              <input type="checkbox" id="filter-wrong-only" class="w-3.5 h-3.5 accent-rose-600">
+              <span>不正解・未マークのみ表示</span>
+            </label>
+          </div>
+          <div id="review-subject-tabs" class="flex flex-wrap gap-1.5"></div>
+          <div id="review-questions-list" class="space-y-2.5 max-h-[46vh] overflow-y-auto pr-1"></div>
+        </div>
+
+        <button type="button" id="btn-retry" class="w-full py-3.5 bg-gradient-to-r from-gray-800 to-gray-900 hover:from-gray-700 hover:to-gray-800 text-white font-black text-base rounded-xl shadow-lg border-b-4 border-black game-btn">
+          🔄 もう一度受験する（願書選択へ）
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- カットイン演出モーダル -->
+<div id="cutin-overlay" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+  <div id="cutin-box" class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-2xl border-4 border-gray-900 space-y-3">
+    <div id="cutin-emoji" class="text-5xl">🤮</div>
+    <h3 id="cutin-title" class="text-xl font-black text-gray-900"></h3>
+    <p id="cutin-desc" class="text-sm font-bold text-gray-700 leading-relaxed whitespace-pre-line"></p>
+    <div id="cutin-action-area" class="pt-2 hidden flex gap-2">
+      <button type="button" id="btn-cutin-cancel" class="hidden flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-900 font-black rounded-xl game-btn">戻る</button>
+      <button type="button" id="btn-cutin-close" class="flex-1 py-3 bg-gray-900 hover:bg-gray-800 text-white font-black rounded-xl game-btn">確認する</button>
+    </div>
+  </div>
+</div>
+
+<!-- X添付用 結果画像プレビューモーダル（スマホ長押し保存対応） -->
+<div id="share-image-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-xs">
+  <div class="bg-slate-900 border-2 border-slate-600 rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-3 shadow-2xl text-white">
+    <div class="flex items-center justify-between">
+      <h3 class="font-black text-sm sm:text-base">📸 X添付用 成績通知表カード</h3>
+      <button type="button" id="btn-close-share-modal" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg game-btn">✕ 閉じる</button>
+    </div>
+    <div class="bg-black/50 rounded-xl p-2 border border-slate-700 flex items-center justify-center">
+      <img id="share-card-preview" alt="共通テスト結果カード" class="w-full h-auto rounded-lg shadow-lg" />
+    </div>
+    <p class="text-[11px] sm:text-xs text-slate-300 text-center">
+      📱 スマホの方は上の画像を<strong>長押しして保存</strong>できます。PCの方は下のボタンからPNG保存できます。
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button type="button" id="btn-download-card-png" class="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm rounded-xl game-btn">
+        ⬇️ PNG画像をダウンロード
+      </button>
+      <button type="button" id="btn-modal-share-x" class="py-2.5 bg-black hover:bg-neutral-800 text-white font-black text-xs sm:text-sm rounded-xl border border-neutral-600 game-btn">
+        𝕏 この結果でポスト画面を開く
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * =========================================================================
+ * 1. サウンド＆環境音エンジン (Web Audio API)
+ * =========================================================================
+ */
+const SoundEngine = {
+  ctx: null,
+  muted: false,
+  ambientEnabled: true,
+  ambientVolume: 0.8,
+  ambientActive: false,
+  hvacNode: null,
+  hvacGain: null,
+  pencilTimer: null,
+  paperTimer: null,
+  heartbeatTimer: null,
+
+  init() {
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    } catch (e) {}
+  },
+
+  createNoiseBuffer(seconds = 2) {
+    if (!this.ctx) return null;
+    const rate = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(1, Math.floor(rate * seconds), rate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  },
+
+  startAmbient() {
+    this.init();
+    if (!this.ctx) return;
+    this.ambientActive = true;
+    this.stopAmbientNodesOnly();
+    if (this.muted || !this.ambientEnabled) return;
+
+    try {
+      const noiseBuf = this.createNoiseBuffer(2);
+      const src = this.ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      src.loop = true;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 185;
+
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0.035 * this.ambientVolume;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start();
+      this.hvacNode = src;
+      this.hvacGain = gain;
+    } catch (e) {}
+
+    const schedulePencil = () => {
+      if (!this.ambientActive || this.muted || !this.ambientEnabled) return;
+      this.playPencilStroke();
+      this.pencilTimer = setTimeout(schedulePencil, 320 + Math.random() * 820);
+    };
+    schedulePencil();
+
+    const schedulePaper = () => {
+      if (!this.ambientActive || this.muted || !this.ambientEnabled) return;
+      this.playPageTurn();
+      this.paperTimer = setTimeout(schedulePaper, 3000 + Math.random() * 4400);
+    };
+    this.paperTimer = setTimeout(schedulePaper, 1800);
+  },
+
+  stopAmbient() {
+    this.ambientActive = false;
+    this.stopAmbientNodesOnly();
+  },
+
+  stopAmbientNodesOnly() {
+    if (this.hvacNode) { try { this.hvacNode.stop(); } catch (e) {} this.hvacNode = null; }
+    if (this.pencilTimer) { clearTimeout(this.pencilTimer); this.pencilTimer = null; }
+    if (this.paperTimer) { clearTimeout(this.paperTimer); this.paperTimer = null; }
+  },
+
+  playPencilStroke() {
+    if (!this.ctx || this.muted || !this.ambientEnabled) return;
+    try {
+      const strokes = 2 + Math.floor(Math.random() * 4);
+      const panVal = (Math.random() * 1.6) - 0.8;
+      for (let i = 0; i < strokes; i++) {
+        const start = this.ctx.currentTime + i * (0.055 + Math.random() * 0.04);
+        const dur = 0.035 + Math.random() * 0.03;
+        const buf = this.createNoiseBuffer(0.1);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 2600 + Math.random() * 1800;
+        bp.Q.value = 3.2;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime((0.048 + Math.random() * 0.025) * this.ambientVolume, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+        src.connect(bp);
+        bp.connect(gain);
+        if (this.ctx.createStereoPanner) {
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = panVal;
+          gain.connect(panner);
+          panner.connect(this.ctx.destination);
+        } else {
+          gain.connect(this.ctx.destination);
+        }
+        src.start(start);
+        src.stop(start + dur + 0.01);
+      }
+    } catch (e) {}
+  },
+
+  playMarkFill() {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      for (let i = 0; i < 4; i++) {
+        const start = this.ctx.currentTime + i * 0.042;
+        const dur = 0.035;
+        const buf = this.createNoiseBuffer(0.08);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 2200 + i * 250;
+        bp.Q.value = 2.6;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.12, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        src.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(start);
+        src.stop(start + dur + 0.01);
+      }
+    } catch (e) {}
+  },
+
+  playEraser() {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      for (let i = 0; i < 3; i++) {
+        const start = this.ctx.currentTime + i * 0.075;
+        const dur = 0.06;
+        const buf = this.createNoiseBuffer(0.1);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1100 + i * 180, start);
+        bp.frequency.linearRampToValueAtTime(1700, start + dur);
+        bp.Q.value = 1.6;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.14, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        src.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(start);
+        src.stop(start + dur + 0.01);
+      }
+    } catch (e) {}
+  },
+
+  playPageTurn() {
+    if (!this.ctx || this.muted || !this.ambientEnabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const buf = this.createNoiseBuffer(0.35);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(2200, now + 0.12);
+      filter.frequency.exponentialRampToValueAtTime(700, now + 0.28);
+      filter.Q.value = 1.4;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.068 * this.ambientVolume, now + 0.07);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      src.connect(filter);
+      filter.connect(gain);
+      if (this.ctx.createStereoPanner) {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.value = (Math.random() * 1.6) - 0.8;
+        gain.connect(panner);
+        panner.connect(this.ctx.destination);
+      } else {
+        gain.connect(this.ctx.destination);
+      }
+      src.start(now);
+      src.stop(now + 0.32);
+    } catch (e) {}
+  },
+
+  playJiggleBurst(durationMs = 2400) {
+    if (!this.ctx || this.muted) return;
+    const count = Math.floor(durationMs / 105);
+    for (let i = 0; i < count; i++) {
+      this.playTone(105 + (i % 2) * 28, 'triangle', 0.04, i * 0.105, 0.09);
+    }
+  },
+
+  startHeartbeat() {
+    if (this.heartbeatTimer) return;
+    const beat = () => {
+      if (!this.muted) {
+        this.playTone(58, 'sine', 0.16, 0, 0.22);
+        this.playTone(48, 'sine', 0.22, 0.18, 0.16);
+      }
+    };
+    beat();
+    this.heartbeatTimer = setInterval(beat, 1100);
+  },
+
+  stopHeartbeat() {
+    if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+  },
+
+  playTone(freq, type, duration, offset = 0, vol = 0.13) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime + offset;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) {}
+  },
+
+  playChime() {
+    this.playTone(659.25, 'sine', 0.4, 0.0, 0.13);
+    this.playTone(523.25, 'sine', 0.4, 0.32, 0.13);
+    this.playTone(587.33, 'sine', 0.4, 0.64, 0.13);
+    this.playTone(392.00, 'sine', 0.7, 0.96, 0.13);
+  },
+  playSelect() { this.playTone(340, 'triangle', 0.05, 0, 0.09); },
+  playTimeUp() {
+    this.playTone(440, 'triangle', 0.12, 0, 0.11);
+    this.playTone(330, 'triangle', 0.18, 0.1, 0.11);
+  },
+  playTick() { this.playTone(1050, 'square', 0.04, 0, 0.06); },
+  playPenDrop() {
+    this.playTone(1450, 'triangle', 0.05, 0, 0.11);
+    this.playTone(1150, 'triangle', 0.05, 0.07, 0.08);
+  },
+  playSlipPlaced() {
+    this.playPageTurn();
+    this.playTone(95, 'sine', 0.6, 0.05, 0.25);
+    this.playTone(89, 'sawtooth', 0.7, 0.1, 0.08);
+  },
+  playVomit() {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+      osc.frequency.exponentialRampToValueAtTime(165, now + 0.45);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.85);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.88);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.88);
+    } catch (e) {}
+  },
+  playCheatSuccess() {
+    this.playTone(1046.5, 'sine', 0.1, 0.0, 0.13);
+    this.playTone(1318.5, 'sine', 0.1, 0.07, 0.13);
+    this.playTone(1567.98, 'sine', 0.1, 0.14, 0.13);
+    this.playTone(2093.0, 'sine', 0.3, 0.21, 0.15);
+  }
+};
+
+/**
+ * =========================================================================
+ * 2. 3D受験会場エンジン (Three.js - 安全なtry/catch保護付き)
+ * =========================================================================
+ */
+const Classroom3D = {
+  ready: false,
+  scene: null,
+  camera: null,
+  renderer: null,
+  clock: null,
+
+  playerPos: null,
+  targetYaw: 0,
+  targetPitch: -0.08,
+  currentYaw: 0,
+  currentPitch: -0.08,
+  cameraRoll: 0,
+  targetRoll: 0,
+  shakeAmount: 0,
+  isDragging: false,
+  lastPointerX: 0,
+  lastPointerY: 0,
+  titleOrbit: true,
+  cameraLocked: false,
+
+  blackboardCtx: null,
+  blackboardTex: null,
+  clockMinuteHand: null,
+  clockSecondHand: null,
+  snowPoints: null,
+  warningSlipMesh: null,
+  students: [],
+  proctor: null,
+  proctorWaypoints: [],
+  proctorWpIdx: 0,
+  proctorPauseTimer: 0,
+  proctorSpeed: 1.05,
+  proctorOverrideTarget: null,
+
+  init() {
+    try {
+      if (typeof THREE === 'undefined') return;
+      const container = document.getElementById('canvas-container');
+      if (!container) return;
+
+      this.clock = new THREE.Clock();
+      this.playerPos = new THREE.Vector3(0, 1.38, 1.2);
+      this.proctorWaypoints = [
+        new THREE.Vector3(-2.6, 0, -2.8),
+        new THREE.Vector3( 2.6, 0, -2.8),
+        new THREE.Vector3( 2.6, 0,  1.2),
+        new THREE.Vector3( 2.6, 0,  3.2),
+        new THREE.Vector3(-2.6, 0,  3.2),
+        new THREE.Vector3(-2.6, 0,  1.2)
+      ];
+
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color(0x1f2937);
+      this.scene.fog = new THREE.Fog(0x283240, 8, 22);
+
+      this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 40);
+      this.camera.position.copy(this.playerPos);
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true });
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(this.renderer.domElement);
+
+      this.buildLights();
+      this.buildRoom();
+      this.buildBlackboardAndClock();
+      this.buildSnowOutside();
+      this.buildPlayerDesk();
+      this.buildOtherStudents();
+      this.buildProctor();
+      this.bindPointerEvents(container);
+
+      window.addEventListener('resize', () => {
+        if (!this.camera || !this.renderer) return;
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      this.ready = true;
+      this.animate();
+    } catch (err) {
+      console.warn('3D init skipped:', err);
+      this.ready = false;
+    }
+  },
+
+  buildLights() {
+    this.scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+    const l1 = new THREE.PointLight(0xfffbeb, 0.85, 16);
+    l1.position.set(0, 3.6, -1.5);
+    this.scene.add(l1);
+    const l2 = new THREE.PointLight(0xfffbeb, 0.75, 16);
+    l2.position.set(0, 3.6, 2.5);
+    this.scene.add(l2);
+    const winLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    winLight.position.set(-8, 4, 0);
+    this.scene.add(winLight);
+  },
+
+  buildRoom() {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 12), new THREE.MeshLambertMaterial({ color: 0xb08968 }));
+    floor.rotation.x = -Math.PI / 2;
+    this.scene.add(floor);
+
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(10, 12), new THREE.MeshLambertMaterial({ color: 0xe5e7eb }));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.y = 4.0;
+    this.scene.add(ceil);
+
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    [-1.5, 2.2].forEach(z => [-1.6, 1.6].forEach(x => {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.25), lampMat);
+      lamp.position.set(x, 3.94, z);
+      this.scene.add(lamp);
+    }));
+
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xe7e5e4 });
+    const fw = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), wallMat); fw.position.set(0, 2, -5.0); this.scene.add(fw);
+    const bw = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), wallMat); bw.rotation.y = Math.PI; bw.position.set(0, 2, 5.5); this.scene.add(bw);
+    const rw = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), wallMat); rw.rotation.y = -Math.PI / 2; rw.position.set(4.5, 2, 0.2); this.scene.add(rw);
+
+    const ll = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, 11), wallMat); ll.position.set(-4.5, 0.55, 0.2); this.scene.add(ll);
+    const lu = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.6, 11), wallMat); lu.position.set(-4.5, 3.7, 0.2); this.scene.add(lu);
+
+    const frameMat = new THREE.MeshLambertMaterial({ color: 0x4b5563 });
+    [-4.0, -1.5, 1.0, 3.5].forEach(z => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.4, 0.14), frameMat);
+      p.position.set(-4.5, 2.3, z);
+      this.scene.add(p);
+    });
+
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+    sky.rotation.y = Math.PI / 2; sky.position.set(-7.5, 2.2, 0); this.scene.add(sky);
+
+    const podium = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 1.4), new THREE.MeshLambertMaterial({ color: 0x8d6e63 }));
+    podium.position.set(0, 0.11, -4.1); this.scene.add(podium);
+  },
+
+  buildBlackboardAndClock() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024; canvas.height = 384;
+    this.blackboardCtx = canvas.getContext('2d');
+    this.blackboardTex = new THREE.CanvasTexture(canvas);
+    this.updateBlackboard('令和8年度 大学入学共通テスト', '受験票を机の右上に置くこと・不正行為厳禁');
+
+    const board = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.9, 0.08), new THREE.MeshLambertMaterial({ map: this.blackboardTex }));
+    board.position.set(0, 2.15, -4.92); this.scene.add(board);
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.08, 0.06), new THREE.MeshLambertMaterial({ color: 0x6d4c41 }));
+    frame.position.set(0, 2.15, -4.96); this.scene.add(frame);
+
+    const clockGroup = new THREE.Group();
+    clockGroup.position.set(0, 3.45, -4.92);
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 24), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    face.rotation.x = Math.PI / 2; clockGroup.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 24), new THREE.MeshLambertMaterial({ color: 0x1f2937 }));
+    clockGroup.add(rim);
+
+    const minPivot = new THREE.Group();
+    const minHand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.02), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+    minHand.position.y = 0.09; minPivot.add(minHand); minPivot.position.z = 0.04;
+    clockGroup.add(minPivot); this.clockMinuteHand = minPivot;
+
+    const secPivot = new THREE.Group();
+    const secHand = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.26, 0.02), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+    secHand.position.y = 0.1; secPivot.add(secHand); secPivot.position.z = 0.05;
+    clockGroup.add(secPivot); this.clockSecondHand = secPivot;
+
+    this.scene.add(clockGroup);
+  },
+
+  updateBlackboard(title, sub) {
+    if (!this.blackboardCtx) return;
+    const ctx = this.blackboardCtx;
+    ctx.fillStyle = '#1b3b2b';
+    ctx.fillRect(0, 0, 1024, 384);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, 988, 348);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = 'bold 50px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, 512, 165);
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = 'bold 32px sans-serif';
+    ctx.fillText(sub, 512, 255);
+    if (this.blackboardTex) this.blackboardTex.needsUpdate = true;
+  },
+
+  buildSnowOutside() {
+    const count = 260;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = -5.0 - Math.random() * 2.2;
+      pos[i * 3 + 1] = Math.random() * 5.0;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.snowPoints = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.85 }));
+    this.scene.add(this.snowPoints);
+  },
+
+  createDeskMesh() {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.05, 0.6), new THREE.MeshLambertMaterial({ color: 0xc9a87c }));
+    top.position.y = 0.74; g.add(top);
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x4b5563 });
+    [[-0.42, -0.24], [0.42, -0.24], [-0.42, 0.24], [0.42, 0.24]].forEach(([x, z]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.72, 0.04), legMat);
+      leg.position.set(x, 0.36, z); g.add(leg);
+    });
+    return g;
+  },
+
+  buildPlayerDesk() {
+    const desk = this.createDeskMesh();
+    desk.position.set(0, 0, 0.65);
+    this.scene.add(desk);
+
+    const booklet = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.015, 0.42), new THREE.MeshLambertMaterial({ color: 0xfefce8 }));
+    booklet.position.set(-0.18, 0.775, 0.66); this.scene.add(booklet);
+
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.008, 0.34), new THREE.MeshLambertMaterial({ color: 0xfff7ed }));
+    sheet.position.set(0.18, 0.772, 0.68); this.scene.add(sheet);
+
+    const ticket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.008, 0.18), new THREE.MeshLambertMaterial({ color: 0xdbeafe }));
+    ticket.position.set(0.36, 0.772, 0.48); this.scene.add(ticket);
+
+    const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 8), new THREE.MeshLambertMaterial({ color: 0x15803d }));
+    pencil.rotation.z = Math.PI / 2; pencil.rotation.y = 0.3; pencil.position.set(0.08, 0.778, 0.85); this.scene.add(pencil);
+
+    const eraser = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.02, 0.03), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+    eraser.position.set(0.24, 0.778, 0.86); this.scene.add(eraser);
+
+    const slipCanvas = document.createElement('canvas');
+    slipCanvas.width = 512; slipCanvas.height = 256;
+    const sctx = slipCanvas.getContext('2d');
+    sctx.fillStyle = '#ffffff'; sctx.fillRect(0, 0, 512, 256);
+    sctx.strokeStyle = '#b91c1c'; sctx.lineWidth = 10; sctx.strokeRect(10, 10, 492, 236);
+    sctx.fillStyle = '#b91c1c'; sctx.font = 'bold 34px sans-serif'; sctx.textAlign = 'center';
+    sctx.fillText('不正行為が確認されました', 256, 100);
+    sctx.fillStyle = '#111827'; sctx.font = 'bold 28px sans-serif';
+    sctx.fillText('試験終了後、別室に来てください', 256, 175);
+    const slipTex = new THREE.CanvasTexture(slipCanvas);
+
+    this.warningSlipMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.34, 0.006, 0.17),
+      new THREE.MeshBasicMaterial({ map: slipTex })
+    );
+    this.warningSlipMesh.position.set(0.0, 0.785, 0.45);
+    this.warningSlipMesh.rotation.y = -0.08;
+    this.warningSlipMesh.visible = false;
+    this.scene.add(this.warningSlipMesh);
+  },
+
+  createStudentCharacter(shirtColor) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.24), new THREE.MeshLambertMaterial({ color: shirtColor }));
+    body.position.y = 0.78; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 12), new THREE.MeshLambertMaterial({ color: 0xfde68a }));
+    head.position.set(0, 1.18, -0.02); g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshLambertMaterial({ color: 0x1f2937 }));
+    hair.position.set(0, 1.2, -0.02); g.add(hair);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.1), new THREE.MeshLambertMaterial({ color: shirtColor }));
+    arm.position.set(0.22, 0.82, -0.16); arm.rotation.x = Math.PI / 3; g.add(arm);
+    return g;
+  },
+
+  buildOtherStudents() {
+    const colors = [0x334155, 0x1e3a8a, 0x3f6212, 0x7c2d12, 0x4c1d95, 0x374151];
+    const seats = [
+      [-1.5, -1.6], [0, -1.6], [1.5, -1.6],
+      [-1.5, -0.2], [0, -0.2], [1.5, -0.2],
+      [-1.5,  1.2],            [1.5,  1.2]
+    ];
+    seats.forEach(([x, z], idx) => {
+      const desk = this.createDeskMesh();
+      desk.position.set(x, 0, z - 0.55);
+      this.scene.add(desk);
+      const paper = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.01, 0.32), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      paper.position.set(x, 0.77, z - 0.55); this.scene.add(paper);
+
+      const stu = this.createStudentCharacter(colors[idx % colors.length]);
+      stu.position.set(x, 0, z);
+      this.scene.add(stu);
+      this.students.push({
+        group: stu,
+        desk: desk,
+        basePos: new THREE.Vector3(x, 0, z),
+        deskBasePos: new THREE.Vector3(x, 0, z - 0.55),
+        isNeighbor: (z === 1.2),
+        jiggleTimer: 0,
+        eraseTimer: 0
+      });
+    });
+  },
+
+  buildProctor() {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.72, 0.26), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+    body.position.y = 1.15; g.add(body);
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.18), new THREE.MeshLambertMaterial({ color: 0x1f2937 }));
+    legL.position.set(-0.12, 0.4, 0); g.add(legL);
+    const legR = legL.clone(); legR.position.x = 0.12; g.add(legR);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), new THREE.MeshLambertMaterial({ color: 0xfcd34d }));
+    head.position.y = 1.68; g.add(head);
+    const armband = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.14), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    armband.position.set(0, 1.32, 0); g.add(armband);
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.32), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+    clip.position.set(0.18, 1.05, 0.25); g.add(clip);
+
+    g.position.copy(this.proctorWaypoints[0]);
+    this.scene.add(g);
+    this.proctor = g;
+  },
+
+  bindPointerEvents(el) {
+    const onDown = (x, y) => {
+      if (this.titleOrbit || this.cameraLocked) return;
+      this.isDragging = true;
+      this.lastPointerX = x; this.lastPointerY = y;
+    };
+    const onMove = (x, y) => {
+      if (!this.isDragging || this.titleOrbit || this.cameraLocked) return;
+      const dx = x - this.lastPointerX, dy = y - this.lastPointerY;
+      this.lastPointerX = x; this.lastPointerY = y;
+      this.targetYaw = Math.max(-1.45, Math.min(1.45, this.targetYaw - dx * 0.005));
+      this.targetPitch = Math.max(-0.75, Math.min(0.45, this.targetPitch - dy * 0.004));
+    };
+    const onUp = () => { this.isDragging = false; };
+    el.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onUp);
+    el.addEventListener('touchstart', e => { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', onUp);
+  },
+
+  setViewPreset(preset) {
+    if (this.cameraLocked) return;
+    if (preset === 'front') { this.targetYaw = 0; this.targetPitch = -0.05; }
+    else if (preset === 'right') { this.targetYaw = -1.05; this.targetPitch = -0.25; }
+    else if (preset === 'aisle') { this.targetYaw = -0.58; this.targetPitch = -0.05; }
+    else if (preset === 'left') { this.targetYaw = 1.05; this.targetPitch = -0.05; }
+  },
+
+  getCheatInfo() {
+    if (!this.ready || !this.proctor) return { prob: 0.45, level: 'safe', text: '安全（遠）' };
+    const pPos = this.proctor.position;
+    const dist = pPos.distanceTo(new THREE.Vector3(0, 0, 1.2));
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.proctor.quaternion).normalize();
+    const toPlayer = new THREE.Vector3(0 - pPos.x, 0, 1.2 - pPos.z).normalize();
+    const dot = forward.dot(toPlayer);
+
+    if (dist < 2.9 || (dist < 4.5 && dot > 0.65)) return { prob: 0.05, level: 'danger', text: '危険！見られてる' };
+    if (dist < 4.4 || dot > 0.3) return { prob: 0.25, level: 'warn', text: '注意（中距離）' };
+    return { prob: 0.45, level: 'safe', text: '安全（遠/背）' };
+  },
+
+  animate() {
+    if (!this.ready) return;
+    requestAnimationFrame(() => this.animate());
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    const elapsed = this.clock.getElapsedTime();
+
+    if (this.snowPoints) {
+      const pos = this.snowPoints.geometry.attributes.position.array;
+      for (let i = 0; i < pos.length; i += 3) {
+        pos[i + 1] -= dt * 0.9;
+        pos[i + 2] += Math.sin(elapsed + i) * dt * 0.15;
+        if (pos[i + 1] < 0) pos[i + 1] = 5.0;
+      }
+      this.snowPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    if (this.clockSecondHand && this.clockMinuteHand) {
+      if (State.isAnswering && State.maxTime > 0) {
+        this.clockSecondHand.rotation.z = -(1 - State.timeLeft / State.maxTime) * Math.PI * 2;
+        this.clockMinuteHand.rotation.z = -elapsed * 0.05;
+      } else {
+        this.clockSecondHand.rotation.z = -elapsed * 0.6;
+      }
+    }
+
+    let neighborJiggling = false;
+    this.students.forEach(s => {
+      if (s.jiggleTimer > 0) {
+        s.jiggleTimer -= dt;
+        const vib = Math.sin(elapsed * 68) * 0.04;
+        s.group.position.y = Math.abs(vib);
+        s.desk.position.x = s.deskBasePos.x + vib * 0.6;
+        if (s.isNeighbor) neighborJiggling = true;
+      } else if (s.eraseTimer > 0) {
+        s.eraseTimer -= dt;
+        s.group.position.x = s.basePos.x + Math.sin(elapsed * 48) * 0.06;
+      } else {
+        s.group.position.copy(s.basePos);
+        s.desk.position.copy(s.deskBasePos);
+      }
+    });
+
+    const root = document.getElementById('viewport-root');
+    if (root) {
+      if (neighborJiggling) root.classList.add('jiggle-screen');
+      else root.classList.remove('jiggle-screen');
+    }
+
+    if (this.proctor) {
+      if (this.proctorOverrideTarget) {
+        const dir = new THREE.Vector3().subVectors(this.proctorOverrideTarget, this.proctor.position);
+        if (dir.length() > 0.25) {
+          dir.normalize();
+          this.proctor.position.addScaledVector(dir, dt * 3.8);
+        }
+        this.proctor.lookAt(0, 0, 1.2);
+      } else if (this.proctorPauseTimer > 0) {
+        this.proctorPauseTimer -= dt;
+        this.proctor.lookAt(0, 0, 1.2);
+      } else {
+        const wp = this.proctorWaypoints[this.proctorWpIdx];
+        const dir = new THREE.Vector3().subVectors(wp, this.proctor.position);
+        if (dir.length() < 0.15) {
+          this.proctorWpIdx = (this.proctorWpIdx + 1) % this.proctorWaypoints.length;
+          if (Math.random() < 0.5) this.proctorPauseTimer = 1.8 + Math.random() * 1.4;
+        } else {
+          dir.normalize();
+          this.proctor.position.addScaledVector(dir, dt * this.proctorSpeed);
+          this.proctor.lookAt(wp.x, 0, wp.z);
+          this.proctor.position.y = Math.abs(Math.sin(elapsed * 6)) * 0.04;
+        }
+      }
+    }
+
+    if (this.titleOrbit) {
+      this.currentYaw = Math.sin(elapsed * 0.25) * 0.55;
+      this.currentPitch = -0.08 + Math.sin(elapsed * 0.18) * 0.05;
+    } else {
+      this.currentYaw += (this.targetYaw - this.currentYaw) * Math.min(1, dt * 8);
+      this.currentPitch += (this.targetPitch - this.currentPitch) * Math.min(1, dt * 8);
+    }
+    this.cameraRoll += (this.targetRoll - this.cameraRoll) * Math.min(1, dt * 6);
+
+    let shakeX = 0, shakeY = 0;
+    if (this.shakeAmount > 0) {
+      shakeX = (Math.random() - 0.5) * this.shakeAmount;
+      shakeY = (Math.random() - 0.5) * this.shakeAmount;
+      this.shakeAmount = Math.max(0, this.shakeAmount - dt * 0.18);
+    }
+
+    this.camera.position.set(this.playerPos.x + shakeX, this.playerPos.y + shakeY, this.playerPos.z);
+    this.camera.rotation.order = 'YXZ';
+    this.camera.rotation.y = this.currentYaw;
+    this.camera.rotation.x = this.currentPitch;
+    this.camera.rotation.z = this.cameraRoll;
+
+    this.renderer.render(this.scene, this.camera);
+  }
+};
+
+/**
+ * =========================================================================
+ * 3. 動的プロシージャル問題ジェネレーター
+ * =========================================================================
+ */
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function makeMCQ(q, correctVal, distractors, exp) {
+  const uniq = [correctVal];
+  for (const d of distractors) {
+    if (!uniq.includes(d) && uniq.length < 4) uniq.push(d);
+  }
+  while (uniq.length < 4) uniq.push(String(randInt(1, 99)));
+  const shuffled = [...uniq].sort(() => Math.random() - 0.5);
+  return { q, choices: shuffled, ans: shuffled.indexOf(correctVal), exp };
+}
+
+const Generators = {
+  math1a() {
+    const t = randInt(0, 4);
+    if (t === 0) {
+      const a = randInt(1, 7), c = randInt(-5, 12);
+      const b = -2 * a, k = a * a + c;
+      const q = `2次関数 y = x<sup>2</sup> ${b < 0 ? '− ' + Math.abs(b) : '+ ' + b}x ${k >= 0 ? '+ ' + k : '− ' + Math.abs(k)} の頂点の座標は？`;
+      return makeMCQ(q, `(${a}, ${c})`, [`(${-a}, ${c})`, `(${a}, ${-c})`, `(${2 * a}, ${k})`], `平方完成すると y = (x − ${a})² ${c >= 0 ? '+ ' + c : '− ' + Math.abs(c)} より頂点は (${a}, ${c})。`);
+    }
+    if (t === 1) {
+      const p = randInt(2, 6);
+      const ans = p * p;
+      return makeMCQ(`2次方程式 x<sup>2</sup> − ${2 * p}x + k = 0 が重解をもつときの k の値は？`, `${ans}`, [`${p}`, `${2 * p}`, `${ans + p}`], `判別式 D/4 = ${p}² − k = 0 より k = ${ans}。`);
+    }
+    if (t === 2) {
+      const n = randInt(5, 8);
+      const ans = n * (n - 1) * (n - 2);
+      return makeMCQ(`${n}人の中から委員長・副委員長・書記を各1人選ぶ（兼任なし）方法は何通りか？`, `${ans}通り`, [`${Math.round(ans / 6)}通り`, `${n * (n - 1)}通り`, `${ans + n}通り`], `<sub>${n}</sub>P<sub>3</sub> = ${n}×${n - 1}×${n - 2} = ${ans} 通り。`);
+    }
+    if (t === 3) {
+      const d = randInt(1, 4), m = randInt(4, 12);
+      const arr = [m - 2 * d, m - d, m, m + d, m + 2 * d];
+      const v = 2 * d * d;
+      return makeMCQ(`データ「${arr.join(', ')}」の分散はいくつか？`, `${v}`, [`${d * d}`, `${v * 2}`, `${m}`], `平均は${m}。偏差の2乗の平均は (4d²+d²+0+d²+4d²)/5 = 2d² = ${v}。`);
+    }
+    const ang = randInt(50, 125);
+    return makeMCQ(`円に内接する四角形ABCDで ∠A = ${ang}° のとき、対角 ∠C の大きさは？`, `${180 - ang}°`, [`${ang}°`, `${90 + Math.abs(90 - ang)}°`, `${180 - ang + 15}°`], `円に内接する四角形の対角の和は180°なので 180° − ${ang}° = ${180 - ang}°。`);
+  },
+
+  math2bc() {
+    const t = randInt(0, 4);
+    if (t === 0) {
+      const a = randInt(1, 3), b = randInt(1, 4), c = randInt(1, 5), x = randInt(1, 3);
+      const val = a * x * x * x - b * x * x + c * x - 4;
+      return makeMCQ(`整式 P(x) = ${a}x<sup>3</sup> − ${b}x<sup>2</sup> + ${c}x − 4 を x − ${x} で割った余りは？`, `${val}`, [`${val + 2}`, `${val - 3}`, `${-val}`], `剰余の定理より P(${x}) = ${val}。`);
+    }
+    if (t === 1) {
+      const a1 = randInt(2, 9), d = randInt(2, 6), n = randInt(8, 14);
+      const ans = a1 + (n - 1) * d;
+      return makeMCQ(`初項 ${a1}、公差 ${d} の等差数列の第 ${n} 項はいくつか？`, `${ans}`, [`${ans + d}`, `${ans - d}`, `${a1 + n * d}`], `a<sub>n</sub> = ${a1} + (${n}−1)×${d} = ${ans}。`);
+    }
+    if (t === 2) {
+      const ax = randInt(-4, 6), ay = randInt(-4, 6), bx = randInt(-4, 6), by = randInt(-4, 6);
+      const dot = ax * bx + ay * by;
+      return makeMCQ(`2つのベクトル a = (${ax}, ${ay}), b = (${bx}, ${by}) の内積 a・b は？`, `${dot}`, [`${dot + 3}`, `${ax * by + ay * bx}`, `${-dot}`], `${ax}×(${bx}) + ${ay}×(${by}) = ${dot}。`);
+    }
+    if (t === 3) {
+      const k = randInt(1, 4), b = randInt(1, 3);
+      const ans = k * b * b * b;
+      return makeMCQ(`定積分 ∫<sub>0</sub><sup>${b}</sup> ${3 * k}x<sup>2</sup> dx の値はいくつか？`, `${ans}`, [`${ans / 2}`, `${ans + k * b}`, `${3 * k * b * b}`], `[${k}x³]<sub>0</sub><sup>${b}</sup> = ${ans}。`);
+    }
+    const p = randInt(1, 5), q = randInt(1, 5);
+    const ans = p * p + q * q;
+    return makeMCQ(`虚数単位 i について、(${p} + ${q}i)(${p} − ${q}i) の値は？`, `${ans}`, [`${p * p - q * q}`, `${2 * p * q}`, `${ans + 2}`], `${p}² − (${q}i)² = ${p * p} + ${q * q} = ${ans}。`);
+  },
+
+  physics() {
+    const t = randInt(0, 3);
+    if (t === 0) {
+      const c1 = randInt(2, 6) * 2;
+      const ans = (c1 / 2).toFixed(1);
+      return makeMCQ(`電気容量 ${c1} μF のコンデンサー2個を「直列」に接続したときの合成容量は？`, `${ans} μF`, [`${c1 * 2} μF`, `${c1} μF`, `${(c1 / 4).toFixed(1)} μF`], `直列合成容量は 1/C = 1/${c1} + 1/${c1} より C = ${ans} μF。`);
+    }
+    if (t === 1) {
+      const v = 340, vs = [20, 40, 68][randInt(0, 2)];
+      const f0 = v - vs;
+      return makeMCQ(`振動数 ${f0} Hz の音源が速さ ${vs} m/s で静止した観測者に近づくとき、聞こえる振動数は？（音速 340 m/s）`, `${v} Hz`, [`${f0 - vs} Hz`, `${v + vs} Hz`, `${f0} Hz`], `f' = ${f0} × 340 / (340 − ${vs}) = 340 Hz。`);
+    }
+    if (t === 2) {
+      const m = randInt(2, 5), v = randInt(4, 10);
+      const k = Math.round(0.5 * m * v * v);
+      return makeMCQ(`質量 ${m} kg の物体が速さ ${v} m/s で運動している。この物体を静止させるのに必要な仕事の大きさは？`, `${k} J`, [`${m * v} J`, `${k * 2} J`, `${Math.round(k / 2)} J`], `運動エネルギーの変化 K = 1/2 mv² = ${k} J。`);
+    }
+    const r = randInt(2, 6), i = randInt(2, 5), sec = randInt(5, 10);
+    const q = i * i * r * sec;
+    return makeMCQ(`抵抗 ${r} Ω に ${i} A の電流を ${sec} 秒間流したときに発生するジュール熱は？`, `${q} J`, [`${i * r * sec} J`, `${q * 2} J`, `${Math.round(q / 2)} J`], `Q = I²Rt = ${i}² × ${r} × ${sec} = ${q} J。`);
+  },
+
+  phys_b() {
+    const t = randInt(0, 2);
+    if (t === 0) {
+      const v0 = randInt(2, 6), a = randInt(2, 5), sec = randInt(3, 6);
+      const v = v0 + a * sec;
+      return makeMCQ(`初速度 ${v0} m/s、加速度 ${a} m/s<sup>2</sup> で等加速度直線運動する物体の ${sec} 秒後の速さは？`, `${v} m/s`, [`${a * sec} m/s`, `${v + a} m/s`, `${v0 + a + sec} m/s`], `v = v₀ + at = ${v0} + ${a}×${sec} = ${v} m/s。`);
+    }
+    if (t === 1) {
+      const f = randInt(3, 12), l = randInt(2, 8);
+      const v = f * l;
+      return makeMCQ(`振動数 ${f} Hz、波長 ${l} m の波が伝わる速さ v は？`, `${v} m/s`, [`${(f / l).toFixed(1)} m/s`, `${f + l} m/s`, `${v * 2} m/s`], `波の基本式 v = fλ = ${f} × ${l} = ${v} m/s。`);
+    }
+    const r = randInt(4, 15), i = randInt(2, 5);
+    const v = r * i;
+    return makeMCQ(`抵抗 ${r} Ω に ${i} A の電流が流れているときの電圧 V は？`, `${v} V`, [`${r + i} V`, `${(r / i).toFixed(1)} V`, `${v * 2} V`], `オームの法則 V = RI = ${r} × ${i} = ${v} V。`);
+  },
+
+  chemistry() {
+    const t = randInt(0, 2);
+    if (t === 0) {
+      const ph = randInt(1, 3), expPow = randInt(1, 3);
+      const mult = Math.pow(10, expPow);
+      const ans = ph + expPow;
+      return makeMCQ(`pH = ${ph} の強酸（塩酸）を純水で ${mult} 倍に希釈した水溶液の pH は？`, `${ans}`, [`${ph}`, `${ans + 1}`, `${Math.max(1, ph - 1)}`], `[H⁺] が 1/${mult} になるため pH は ${expPow} 増加して ${ans} になる。`);
+    }
+    if (t === 1) {
+      const c1 = [0.10, 0.20][randInt(0, 1)], v1 = [10, 20, 30][randInt(0, 2)];
+      const c2 = [0.10, 0.20][randInt(0, 1)];
+      const v2 = Math.round((c1 * v1) / c2);
+      return makeMCQ(`${c1.toFixed(2)} mol/L の塩酸 ${v1} mL を過不足なく中和するのに必要な ${c2.toFixed(2)} mol/L の NaOH 水溶液は何 mL か？`, `${v2} mL`, [`${v2 * 2} mL`, `${Math.max(5, Math.round(v2 / 2))} mL`, `${v1 + 10} mL`], `1×${c1}×${v1} = 1×${c2}×V より V = ${v2} mL。`);
+    }
+    const mol = [0.25, 0.5, 1.5, 2.0][randInt(0, 3)];
+    const vol = (mol * 22.4).toFixed(1);
+    return makeMCQ(`標準状態で理想気体 ${mol} mol が占める体積は何 L か？`, `${vol} L`, [`${(mol * 11.2).toFixed(1)} L`, `${(mol * 44.8).toFixed(1)} L`, `22.4 L`], `${mol} × 22.4 = ${vol} L。`);
+  },
+
+  info() {
+    const t = randInt(0, 1);
+    if (t === 0) {
+      const n = randInt(9, 30);
+      const bin = n.toString(2);
+      return makeMCQ(`2進数の「${bin}」を10進数に変換すると、いくつになるか？`, `${n}`, [`${n + 1}`, `${n - 2}`, `${n + 4}`], `${bin}<sub>(2)</sub> = ${n}<sub>(10)</sub>。`);
+    }
+    const n = randInt(18, 60);
+    const hex = n.toString(16).toUpperCase();
+    return makeMCQ(`16進数の「${hex}」を10進数で表すと、いくつになるか？`, `${n}`, [`${n + 2}`, `${n - 4}`, `${n + 6}`], `16進数 ${hex} = ${n}。`);
+  }
+};
+
+/**
+ * =========================================================================
+ * 4. 全19科目 問題データベース
+ * =========================================================================
+ */
+const ENG_WORDS = [
+  ['inevitable','避けられない','信じられない','目に見えない','無責任な'],
+  ['contemporary','現代の・同時代の','一時的な','伝統的な','対照的な'],
+  ['substantial','かなりの・実質的な','表面的な','代替の','不十分な'],
+  ['implement','実行する・導入する','暗示する','輸入する','補完する'],
+  ['deteriorate','悪化する','決定する','装飾する','実証する'],
+  ['compromise','妥協する','約束する','構成する','理解する'],
+  ['alleviate','和らげる・軽減する','悪化させる','持ち上げる','孤立させる'],
+  ['ambiguous','あいまいな','野心的な','明確な','熱心な'],
+  ['conventional','従来の・型にはまった','便利な','革新的な','論争の的となる'],
+  ['distinguish','区別する','絶滅させる','分配する','邪魔する'],
+  ['acknowledge','認める・謝意を表す','無視する','獲得する','非難する'],
+  ['fluctuate','変動する・上下する','安定する','繁栄する','流出する'],
+  ['attribute','〜のせいにする・帰する','貢献する','分配する','引きつける'],
+  ['phenomenon','現象','哲学','仮説','実験'],
+  ['sustainable','持続可能な','疑わしい','一時的な','十分な'],
+  ['abundant','豊富な','放棄された','不条理な','抽象的な'],
+  ['accumulate','蓄積する','非難する','適応する','達成する'],
+  ['adequate','十分な・適切な','隣接した','高度な','頑固な'],
+  ['advocate','主張する・擁護する','避ける','割り当てる','吸収する'],
+  ['allocate','割り当てる','同盟する','変更する','交互にする'],
+  ['anticipate','予期する・楽しみにする','参加する','怒らせる','謝罪する'],
+  ['arbitrary','恣意的な・任意の','古代の','人工的な','明白な'],
+  ['coherent','首尾一貫した','偶然の','共同の','複雑な'],
+  ['compel','強いる・強制する','競争する','補完する','構成する'],
+  ['comprehend','理解する','圧縮する','妥協する','構成する'],
+  ['conceive','思いつく・心に抱く','隠す','譲歩する','結論づける'],
+  ['condemn','非難する・有罪にする','濃縮する','確認する','従う'],
+  ['conform','従う・適合する','確認する','直面する','混乱させる'],
+  ['consecutive','連続した','保守的な','かなりの','一貫した'],
+  ['contradict','矛盾する・反論する','貢献する','契約する','対照する'],
+  ['controversial','論争の的となる','従来の','便利な','逆の'],
+  ['cultivate','耕す・養う','計算する','循環する','祝う'],
+  ['deceive','だます','決定する','宣言する','減少する'],
+  ['deficient','不足した・欠陥のある','明確な','繊細な','意図的な'],
+  ['deliberate','意図的な・慎重な','繊細な','配達する','要求する'],
+  ['deprive','奪う','由来する','描写する','軽蔑する'],
+  ['derive','由来する・引き出す','奪う','設計する','破壊する'],
+  ['diminish','減少する・弱める','区別する','解散する','配布する'],
+  ['disrupt','混乱させる・中断する','議論する','分散する','展示する'],
+  ['elaborate','精巧な・詳しく述べる','除去する','昇格させる','出現する']
+].map(([w, ok, d1, d2, d3]) => makeMCQ(`英単語 "<strong>${w}</strong>" の意味として最も適切なものは？`, ok, [d1, d2, d3], `${w} ＝ ${ok}。`));
+
+const SUBJECT_DB = {
+  geo: {
+    id: 'geo', name: '地理総合・地理探究', timeLimit: 20, maxPoints: 100,
+    pool: [
+      { q: 'ケッペンの気候区分で「夏に乾燥する地中海性気候」を表す記号は？', choices: ['Cfa', 'Cs', 'Cw', 'Aw'], ans: 1, exp: 'Csのsは夏乾燥(sommertrocken)に由来。' },
+      { q: 'アルプス・ヒマラヤ造山帯や環太平洋造山帯に属する地形区分は？', choices: ['安定陸塊', '古期造山帯', '新期造山帯', '楯状地'], ans: 2, exp: '地震・火山活動が活発なのが新期造山帯。' },
+      { q: '鉄鉱石の生産量で世界1位を誇る国はどこか？', choices: ['オーストラリア', 'ブラジル', 'インド', 'ロシア'], ans: 0, exp: 'オーストラリアが世界最大の生産・輸出国。' },
+      { q: '日本の四大工業地帯のうち、製造品出荷額が最も多いのは？', choices: ['京浜工業地帯', '阪神工業地帯', '中京工業地帯', '北九州工業地域'], ans: 2, exp: '自動車産業を中心とする中京工業地帯が1位。' },
+      { q: '東南アジア諸国連合（ASEAN）の本部がある都市は？', choices: ['バンコク', 'ジャカルタ', 'シンガポール', 'マニラ'], ans: 1, exp: 'インドネシアの首都ジャカルタにあります。' },
+      { q: '発展途上国に多い、底辺が広く頂点が狭い人口ピラミッドの型は？', choices: ['富士山型', 'つり鐘型', 'つぼ型', '星型'], ans: 0, exp: '若年人口が多い国は富士山型になります。' },
+      { q: 'トウモロコシの生産量で世界第1位の国は？', choices: ['中国', 'ブラジル', 'アメリカ合衆国', 'アルゼンチン'], ans: 2, exp: 'アメリカのコーンベルトを中心に世界1位。' },
+      { q: 'EU加盟国のうち、単一通貨ユーロを導入していない国は？', choices: ['ドイツ', 'フランス', 'スウェーデン', 'イタリア'], ans: 2, exp: 'スウェーデンは独自通貨クローナを維持。' },
+      { q: '氷河の侵食によってできたU字谷に海水が浸入した複雑な海岸地形は？', choices: ['リアス海岸', 'フィヨルド', 'エスチュアリー', '三角州'], ans: 1, exp: 'ノルウェーやチリ南部に典型的なフィヨルド。' },
+      { q: 'インドのIT産業の中心地として「インドのシリコンバレー」と呼ばれる都市は？', choices: ['ムンバイ', 'コルカタ', 'ベンガルール', 'チェンナイ'], ans: 2, exp: 'デカン高原南部のベンガルール（バンガロール）。' },
+      { q: '熱帯雨林気候（Af）で見られる、午後に激しい雷雨をもたらす対流性降雨は？', choices: ['モンスーン', 'スコール', 'フェーン', 'サイクロン'], ans: 1, exp: 'スコールと呼ばれる短時間の激しい雨です。' },
+      { q: '世界最長の河川ナイル川が注ぎ込む海はどこか？', choices: ['紅海', '地中海', 'アラビア海', '大西洋'], ans: 1, exp: 'エジプトを北上し地中海に注ぎます。' }
+    ]
+  },
+  jhist: {
+    id: 'jhist', name: '日本史探究', timeLimit: 20, maxPoints: 100,
+    pool: [
+      { q: '645年に中大兄皇子と中臣鎌足が蘇我入鹿を倒した政変は？', choices: ['壬申の乱', '乙巳の変', '承久の乱', '平治の乱'], ans: 1, exp: '乙巳の変から大化の改新が始まりました。' },
+      { q: '743年に聖武天皇が出し、開墾地の永久私有を認めた法令は？', choices: ['三世一身法', '墾田永年私財法', '公地公民制', '延喜の荘園整理令'], ans: 1, exp: '初期荘園が発達する契機となりました。' },
+      { q: '1221年、後鳥羽上皇が鎌倉幕府打倒を掲げて起こした戦乱は？', choices: ['保元の乱', '承久の乱', '応仁の乱', '元弘の乱'], ans: 1, exp: '幕府が勝利し六波羅探題を設置。' },
+      { q: '豊臣秀吉が兵農分離を進めるために行った、農民から武器を没収する政策は？', choices: ['刀狩', '楽市・楽座', '撰銭令', '武家諸法度'], ans: 0, exp: '1588年の刀狩令です。' },
+      { q: '江戸時代の三大改革のうち、徳川吉宗が行ったのは？', choices: ['享保の改革', '寛政の改革', '天保の改革', '慶応の改革'], ans: 0, exp: '享保＝吉宗、寛政＝松平定信、天保＝水野忠邦。' },
+      { q: '1858年に江戸幕府がアメリカと結んだ不平等条約は？', choices: ['日米和親条約', '日米修好通商条約', '日英同盟', 'ポーツマス条約'], ans: 1, exp: '領事裁判権・関税自主権欠如を含みます。' },
+      { q: '1889年発布の大日本帝国憲法の起草を中心となって進めた人物は？', choices: ['板垣退助', '大隈重信', '伊藤博文', '山県有朋'], ans: 2, exp: 'プロイセン憲法を参考に起草しました。' },
+      { q: '大正デモクラシー期に「民本主義」を唱えた政治学者は？', choices: ['美濃部達吉', '吉野作造', '福沢諭吉', '中江兆民'], ans: 1, exp: '吉野作造が民本主義を提唱。' },
+      { q: '1232年に北条泰時が制定した最初の武家法典は？', choices: ['建武式目', '御成敗式目', '武家諸法度', '禁中並公家諸法度'], ans: 1, exp: '貞永式目（御成敗式目）です。' },
+      { q: '1467年に始まり京都が焦土となった戦乱は？', choices: ['応仁の乱', '南北朝の動乱', '島原の乱', '大塩平八郎の乱'], ans: 0, exp: '細川勝元と山名宗全の対立から始まった応仁の乱。' },
+      { q: '1873年に明治政府が財政基盤確立のために実施した税制改革は？', choices: ['廃藩置県', '地租改正', '学制', '徴兵令'], ans: 1, exp: '地価の3%を金納させる地租改正です。' },
+      { q: '1951年に日本が主権を回復した条約は？', choices: ['サンフランシスコ平和条約', '日ソ共同宣言', '日中平和友好条約', '日韓基本条約'], ans: 0, exp: '吉田茂首相が調印しました。' }
+    ]
+  },
+  whist: {
+    id: 'whist', name: '世界史探究', timeLimit: 20, maxPoints: 100,
+    pool: [
+      { q: '「目には目を、歯には歯を」で知られる古代メソポタミアの法典は？', choices: ['十二表法', 'ハンムラビ法典', 'ユスティニアヌス法典', 'ナポレオン法典'], ans: 1, exp: '古バビロニア王国のハンムラビ王が編纂。' },
+      { q: '313年にミラノ勅令でキリスト教を公認したローマ皇帝は？', choices: ['アウグストゥス', 'ネロ', 'コンスタンティヌス1世', 'テオドシウス1世'], ans: 2, exp: '公認はコンスタンティヌス1世、国教化はテオドシウス1世。' },
+      { q: '1498年にアフリカ南端を回ってインドのカリカットに到達した探検家は？', choices: ['コロンブス', 'ヴァスコ・ダ・ガマ', 'マゼラン', 'ディアス'], ans: 1, exp: 'ポルトガルのヴァスコ・ダ・ガマです。' },
+      { q: '1648年、三十年戦争を終結させ主権国家体制の出発点となった条約は？', choices: ['ウェストファリア条約', 'ユトレヒト条約', 'パリ条約', 'ベルサイユ条約'], ans: 0, exp: 'ドイツ諸侯の領邦主権が認められました。' },
+      { q: '1789年のフランス革命勃発のきっかけとなった事件は？', choices: ['ボストン茶会事件', 'バスティーユ牢獄襲撃', 'テルミドールの反動', '二月革命'], ans: 1, exp: '7月14日のバスティーユ牢獄襲撃です。' },
+      { q: '1814〜1815年のウィーン会議を主導したオーストリアの宰相は？', choices: ['ビスマルク', 'メッテルニヒ', 'タレーラン', 'カヴール'], ans: 1, exp: '正統主義に基づくウィーン体制を構築。' },
+      { q: '18世紀後半、世界で最初に産業革命が始まった国は？', choices: ['フランス', 'ドイツ', 'イギリス', 'アメリカ'], ans: 2, exp: '綿織物工業と蒸気機関の改良が軸でした。' },
+      { q: '1947年、アメリカが発表したヨーロッパ経済復興援助計画は？', choices: ['マーシャル・プラン', 'ニューディール政策', 'モロトフ・プラン', 'ドーズ案'], ans: 0, exp: '西欧諸国の戦後復興を支援しました。' },
+      { q: '1517年に『九十五カ条の論題』を発表し宗教改革を始めた人物は？', choices: ['カルヴァン', 'ルター', 'ツヴィングリ', 'エラスムス'], ans: 1, exp: 'マルティン・ルターが贖宥状を批判しました。' },
+      { q: '1840年に清とイギリスの間で勃発した戦争は？', choices: ['アヘン戦争', 'アロー戦争', 'クリミア戦争', '普仏戦争'], ans: 0, exp: '南京条約で香港島が割譲されました。' },
+      { q: '1962年に米ソが核戦争寸前まで対立した冷戦最大の危機は？', choices: ['ベルリン封鎖', 'キューバ危機', '朝鮮戦争', 'ベトナム戦争'], ans: 1, exp: 'ソ連のキューバへのミサイル配備が発端。' },
+      { q: '1989年に崩壊し、東西冷戦終結の象徴となった建造物は？', choices: ['ベルリンの壁', '鉄のカーテン', '万里の長城', 'マジノ線'], ans: 0, exp: '1989年11月にベルリンの壁が崩壊しました。' }
+    ]
+  },
+  pol_econ: {
+    id: 'pol_econ', name: '公共・政治経済', timeLimit: 20, maxPoints: 100,
+    pool: [
+      { q: '日本国憲法の三大原則に含まれないものは？', choices: ['国民主権', '基本的人権の尊重', '平和主義', '三権分立'], ans: 3, exp: '三大原則は国民主権・基本的人権・平和主義。' },
+      { q: '法律が憲法に適合するかを審査する裁判所の権限は？', choices: ['国政調査権', '違憲審査権', '弾劾裁判権', '解散権'], ans: 1, exp: '最高裁判所が「憲法の番人」として持ちます。' },
+      { q: '日本の衆議院議員選挙で採用されている選挙制度は？', choices: ['中選挙区制', '小選挙区比例代表並立制', '大選挙区制', '完全比例代表制'], ans: 1, exp: '小選挙区比例代表並立制です。' },
+      { q: '日本銀行が市中の金融機関と国債を売買して通貨量を調整する政策は？', choices: ['公開市場操作', '預金準備率操作', '為替介入', '公定歩合操作'], ans: 0, exp: '公開市場操作（オペレーション）です。' },
+      { q: '一定期間内に国内で生み出された付加価値の総額を表す指標は？', choices: ['GDP', 'CPI', 'ジニ係数', 'エンゲル係数'], ans: 0, exp: 'GDP（国内総生産）です。' },
+      { q: '自由貿易の利益を「比較生産費説」で説明した経済学者は？', choices: ['アダム・スミス', 'リカード', 'ケインズ', 'マルクス'], ans: 1, exp: 'デヴィッド・リカードです。' },
+      { q: '国連安全保障理事会の常任理事国（5か国）に含まれない国は？', choices: ['アメリカ', 'イギリス', 'フランス', 'ドイツ'], ans: 3, exp: '米・英・仏・露・中の5か国です。' },
+      { q: '所得格差の度合いを 0 から 1 の数値で表す指標は？', choices: ['ジニ係数', 'エンゲル係数', '消費者物価指数', '有効求人倍率'], ans: 0, exp: '1に近いほど格差が大きいことを示します。' },
+      { q: '物価上昇（インフレ）と不況が同時に進行する現象を何というか？', choices: ['デフレスパイラル', 'スタグフレーション', 'バブル経済', 'ハイパーインフレ'], ans: 1, exp: 'Stagnation＋Inflationの造語です。' },
+      { q: '企業の独占・寡占を防ぎ公正な競争を守る法律は？', choices: ['独占禁止法', '労働基準法', '消費者契約法', '会社法'], ans: 0, exp: '公正取引委員会が運用します。' },
+      { q: '為替レートが 1ドル=150円 から 1ドル=130円 に変化した状態を何というか？', choices: ['円高ドル安', '円安ドル高', '固定相場', 'インフレ'], ans: 0, exp: '少ない円で1ドル買えるので円高です。' },
+      { q: '「見えざる手」による市場の自動調節機能を説いた古典派経済学の祖は？', choices: ['アダム・スミス', 'ケインズ', 'フリードマン', 'シュンペーター'], ans: 0, exp: '『国富論』のアダム・スミスです。' }
+    ]
+  },
+  ethics: {
+    id: 'ethics', name: '公共・倫理', timeLimit: 20, maxPoints: 100,
+    pool: [
+      { q: '「無知の知」を自覚し問答法で真理を探究した古代ギリシャの哲学者は？', choices: ['ソクラテス', 'プラトン', 'アリストテレス', 'エピクロス'], ans: 0, exp: 'ソクラテスです。' },
+      { q: 'アリストテレスが『ニコマコス倫理学』で説いた過度と不足の間の徳は？', choices: ['イデア', '中庸', 'アタラクシア', 'アパテイア'], ans: 1, exp: '中庸（メソテース）です。' },
+      { q: '「我思う、ゆえに我あり」と述べ方法的懐疑を行った近代哲学の祖は？', choices: ['ベーコン', 'デカルト', 'スピノザ', 'ロック'], ans: 1, exp: 'ルネ・デカルトです。' },
+      { q: 'カントが説いた無条件に「〜せよ」と命じる道徳法則は？', choices: ['仮言命法', '定言命法', '功利性の原理', '社会契約'], ans: 1, exp: '定言命法です。' },
+      { q: '「最大多数の最大幸福」を唱えた量的功利主義の提唱者は？', choices: ['ベンサム', 'J.S.ミル', 'ロールズ', 'ニーチェ'], ans: 0, exp: 'ジェレミー・ベンサムです。' },
+      { q: '「無知のヴェール」を用いて『正義論』を展開した哲学者は？', choices: ['サンデル', 'ロールズ', 'ハーバーマス', 'アレント'], ans: 1, exp: 'ジョン・ロールズです。' },
+      { q: '「悪人正機」を説いた浄土真宗の開祖は？', choices: ['法然', '親鸞', '道元', '日蓮'], ans: 1, exp: '親鸞の言葉が『歎異抄』に記されています。' },
+      { q: '「無為自然」を理想とし人為的な道徳を批判した古代中国の思想家は？', choices: ['孔子', '孟子', '老子', '韓非子'], ans: 2, exp: '道家（老荘思想）の老子です。' },
+      { q: '「実存は本質に先立つ」と述べ実存主義を広めたフランスの哲学者は？', choices: ['サルトル', 'キルケゴール', 'ハイデガー', 'ヤスパース'], ans: 0, exp: 'ジャン＝ポール・サルトルです。' },
+      { q: '「神は死んだ」と宣言し「超人」思想を説いたドイツの哲学者は？', choices: ['ヘーゲル', 'ニーチェ', 'ショーペンハウアー', 'マルクス'], ans: 1, exp: 'フリードリヒ・ニーチェです。' },
+      { q: '青年期の心理的課題として「アイデンティティ（自我同一性）」の確立を提唱したのは？', choices: ['フロイト', 'エリクソン', 'ユング', 'ピアジェ'], ans: 1, exp: 'エリク・エリクソンです。' },
+      { q: '医師が患者に十分な説明を行い同意を得る医療倫理の原則は？', choices: ['インフォームド・コンセント', 'パターナリズム', 'トリアージ', 'リビング・ウィル'], ans: 0, exp: 'インフォームド・コンセントです。' }
+    ]
+  },
+  japanese: {
+    id: 'japanese', name: '国語', timeLimit: 24, maxPoints: 200,
+    pool: [
+      { q: '古文単語「あさまし」の現代語訳として最も適切なものは？', choices: ['浅はかだ', '驚きあきれるほどだ', '朝が早い', 'とても美しい'], ans: 1, exp: '良い意味にも悪い意味にも「驚きあきれるほどだ」。' },
+      { q: '古文単語「おどろく」の最も代表的な意味は？', choices: ['恐怖で震える', 'ハッと気づく・目が覚める', '大声を上げる', '激しく怒る'], ans: 1, exp: '「ハッと気づく」「目が覚める」が頻出。' },
+      { q: '古文単語「ゆかし」の意味として最も適切なものは？', choices: ['見たい・聞きたい・知りたい', '床しいほど静かだ', '不愉快だ', '懐かしい'], ans: 0, exp: '心が惹かれて見たい・聞きたい・知りたい。' },
+      { q: '古文単語「ありがたし」の本来の意味は？', choices: ['感謝すべきだ', 'めったにない・貴重だ', 'とても重い', '申し訳ない'], ans: 1, exp: '「有り難し」＝めったにない、珍しい。' },
+      { q: '古文単語「おぼつかなし」の意味として最も適切なものは？', choices: ['はっきりしない・気がかりだ', 'とても重い', '恥ずかしい', 'つまらない'], ans: 0, exp: 'ぼんやりしている、気がかりだ、待ち遠しい。' },
+      { q: '古文の係り結びで、係助詞「こそ」が来たとき文末は何形になるか？', choices: ['未然形', '連用形', '連体形', '已然形'], ans: 3, exp: 'こそ→已然形です。' },
+      { q: '古文の敬語「給ふ（四段活用）」の種類はどれか？', choices: ['尊敬語', '謙譲語', '丁寧語', '美化語'], ans: 0, exp: '四段は尊敬語、下二段は謙譲語です。' },
+      { q: '漢文の再読文字「未」の正しい訓読は？', choices: ['まさに〜すべし', 'いまだ〜ず', 'よろしく〜すべし', 'すべからく〜すべし'], ans: 1, exp: '「未」は「いまだ〜ず」（まだ〜ない）。' },
+      { q: '漢文の再読文字「須」の正しい訓読は？', choices: ['まさに〜すべし', 'いまだ〜ず', 'よろしく〜すべし', 'すべからく〜すべし'], ans: 3, exp: '「須」は「すべからく〜すべし」（ぜひ〜すべきだ）。' },
+      { q: '故事成語「推敲（すいこう）」の意味は？', choices: ['詩文の字句を何度も練り直すこと', '物事を推測すること', '相手を説得すること', '計画を中止すること'], ans: 0, exp: '賈島の故事に由来します。' },
+      { q: '慣用句「敷居が高い」の本来の意味として正しいものは？', choices: ['高級すぎて入りにくい', '不義理をして行きにくい', '物理的に段差が高い', '格式が高い'], ans: 1, exp: '相手に不義理があって行きにくいという意味。' },
+      { q: '評論文用語「パラダイム」の意味として最も適切なものは？', choices: ['ある時代の支配的な物の見方・枠組み', '論理的な矛盾', '経済的な格差', '個人的な偏見'], ans: 0, exp: 'トマス・クーンが広めた概念です。' },
+      { q: '評論文用語「アポリア」の意味として最も適切なものは？', choices: ['解決の糸口が見つからない難問・行き詰まり', '謝罪の言葉', '理想郷', '仮説の証明'], ans: 0, exp: '哲学・評論で「難問・袋小路」を意味します。' },
+      { q: '漢字の読み：「瓦解」の正しい読み方は？', choices: ['がかい', 'かわらげ', 'ばかい', 'ぎかい'], ans: 0, exp: '「がかい」（組織などが崩れ去ること）。' },
+      { q: '漢字の読み：「忖度」の正しい読み方は？', choices: ['そんたく', 'すんど', 'そんど', 'じゅんたく'], ans: 0, exp: '「そんたく」（他人の気持ちを推し量ること）。' }
+    ]
+  },
+  eng_read: {
+    id: 'eng_read', name: '英語R', timeLimit: 18, maxPoints: 100,
+    pool: ENG_WORDS
+  },
+  eng_listen: {
+    id: 'eng_listen', name: '英語L', timeLimit: 25, maxPoints: 100, isListening: true,
+    pool: [
+      { audioText: 'Excuse me, what time does the last train to Osaka leave? It leaves at ten fifteen from platform three.', q: '大阪行きの最終電車は何時に出発しますか？', choices: ['9時15分', '10時15分', '10時30分', '11時15分'], ans: 1, exp: '"ten fifteen"（10時15分発）。' },
+      { audioText: 'I wanted to buy the blue jacket, but it was sold out. So I bought the green one instead.', q: '話し手は結局、何色のジャケットを買いましたか？', choices: ['青色', '赤色', '緑色', '黒色'], ans: 2, exp: '"bought the green one instead"。' },
+      { audioText: 'Attention passengers. Flight 204 to Sapporo has been delayed by thirty minutes due to heavy snow.', q: '札幌行き204便はどうなっていますか？', choices: ['定刻通り出発', '30分遅れている', '欠航になった', '搭乗口変更'], ans: 1, exp: '"delayed by thirty minutes"。' },
+      { audioText: 'How much is this coffee? It is four dollars, but if you bring your own cup, you get a one dollar discount.', q: 'マイカップ持参でコーヒーはいくらになりますか？', choices: ['2ドル', '3ドル', '4ドル', '5ドル'], ans: 1, exp: '4ドルから1ドル割引で3ドル。' },
+      { audioText: 'Our library is usually open until eight PM, but today it closes two hours earlier because of a staff meeting.', q: '今日の図書館は何時に閉まりますか？', choices: ['午後5時', '午後6時', '午後8時', '午後10時'], ans: 1, exp: '8時より2時間早いので午後6時。' },
+      { audioText: 'Tomorrow will start out sunny, but strong winds and rain will arrive in the late afternoon.', q: '明日の天気予報として正しいものは？', choices: ['一日中快晴', '午前は晴れ、午後遅くに雨と強風', '朝から雪', '一日中曇り'], ans: 1, exp: '午後遅くに強風と雨が来ます。' },
+      { audioText: 'Today in our biology lecture, we will discuss how dolphins communicate underwater using sound waves.', q: '今日の生物学の講義のテーマは？', choices: ['クジラの回遊', 'イルカの音波コミュニケーション', '深海魚の生態', 'サンゴ礁保護'], ans: 1, exp: 'イルカの音波を使ったコミュニケーション。' },
+      { audioText: 'The museum is closed on Mondays, except when Monday is a national holiday.', q: 'この美術館について正しい説明は？', choices: ['毎日開館', '月曜が祝日なら開館する', '月曜は必ず休館', '日曜が休館'], ans: 1, exp: '月曜休館だが祝日の場合は例外。' },
+      { audioText: 'We have three sizes of pizza: small for ten dollars, medium for fifteen, and large for twenty. Let us get two mediums.', q: '注文したピザの合計金額は？', choices: ['20ドル', '25ドル', '30ドル', '40ドル'], ans: 2, exp: '15ドルのMサイズを2枚なので30ドル。' },
+      { audioText: 'Please remember to submit your science report by Friday noon. Late submissions will lose ten percent.', q: '理科レポートの提出期限はいつですか？', choices: ['木曜の夕方', '金曜の正午', '金曜の深夜', '月曜の朝'], ans: 1, exp: '"by Friday noon"。' },
+      { audioText: 'Before entering the laboratory, all students must put on safety glasses and tie back long hair.', q: '実験室に入る前に必ず着用すべきものは？', choices: ['手袋', '保護メガネ', 'ヘルメット', 'マスク'], ans: 1, exp: '"put on safety glasses"。' },
+      { audioText: 'The concert was supposed to be held in the park, but due to the storm, it was moved to the city hall.', q: 'コンサートの開催場所はどこに変更されましたか？', choices: ['公園', '市庁舎（シティホール）', '体育館', '中止'], ans: 1, exp: '"moved to the city hall"。' }
+    ]
+  },
+  physics: {
+    id: 'physics', name: '物理', timeLimit: 65, maxPoints: 100, useMemo: true, gen: 'physics',
+    pool: [
+      { q: '初速度 v<sub>0</sub>、仰角 45° で斜方投射した物体の水平到達距離 R は？（重力加速度 g）', choices: ['v<sub>0</sub><sup>2</sup> / (2g)', 'v<sub>0</sub><sup>2</sup> / g', '√2 v<sub>0</sub><sup>2</sup> / g', '2v<sub>0</sub><sup>2</sup> / g'], ans: 1, exp: 'R = (v₀² sin2θ)/g。θ=45°より v₀²/g。' },
+      { q: '傾角 30° の粗い斜面（動摩擦係数 μ\'）を滑り下りる物体の加速度 a は？', choices: ['g(1/2 − √3μ\'/2)', 'g(√3/2 − μ\'/2)', 'g(1/2 + √3μ\'/2)', 'g/2'], ans: 0, exp: 'ma = mg sin30° − μ\' mg cos30° より。' },
+      { q: 'ばね定数 k、質量 m の単振動の周期 T を表す正しい式は？', choices: ['2π√(k/m)', '2π√(m/k)', 'π√(m/k)', '1/(2π)√(k/m)'], ans: 1, exp: 'T = 2π√(m/k) です。' },
+      { q: '単原子分子理想気体を「断熱圧縮」したとき、内部エネルギーと温度はどうなるか？', choices: ['内部エネルギー増加・温度上昇', '内部エネルギー減少・温度低下', '変化しない', '内部エネルギー増加・温度一定'], ans: 0, exp: 'Q=0で仕事をされるため ΔU>0、温度上昇。' },
+      { q: 'ヤングの実験でスリット間隔 d、スクリーン距離 L、波長 λ のとき、隣り合う明線の間隔 Δx は？', choices: ['dλ / L', 'Lλ / d', 'Ld / λ', 'λ / (Ld)'], ans: 1, exp: 'Δx = Lλ/d です。' },
+      { q: '磁束密度 B の一様な磁場に垂直に速さ v で入射した質量 m、電荷 q の粒子の等速円運動の半径 r は？', choices: ['qB / (mv)', 'mv / (qB)', 'mv<sup>2</sup> / (qB)', 'qBv / m'], ans: 1, exp: 'mv²/r = qvB より r = mv/(qB)。' },
+      { q: '自己インダクタンス L、電気容量 C のRLC直列回路の共振周波数 f<sub>0</sub> は？', choices: ['2π√(LC)', '1 / (2π√(LC))', '1 / (2πLC)', '√(L/C) / (2π)'], ans: 1, exp: 'ωL = 1/(ωC) より f₀ = 1/(2π√(LC))。' },
+      { q: '光電効果で仕事関数 W の金属に振動数 ν の光を当てたときの最大運動エネルギー K<sub>max</sub> は？', choices: ['hν + W', 'hν − W', 'W − hν', 'hν / W'], ans: 1, exp: 'K_max = hν − W です。' },
+      { q: '長さ l の導体棒が磁束密度 B の磁場を垂直に速さ v で横切るとき生じる誘導起電力 V は？', choices: ['vBl', 'vB / l', 'Bl / v', 'v²Bl'], ans: 0, exp: 'V = vBl です。' },
+      { q: '光速 c、プランク定数 h、波長 λ の光子の運動量 p は？', choices: ['h / λ', 'hλ', 'hc / λ', 'λ / h'], ans: 0, exp: 'p = E/c = h/λ です。' }
+    ]
+  },
+  chemistry: {
+    id: 'chemistry', name: '化学', timeLimit: 40, maxPoints: 100, useMemo: true, gen: 'chemistry',
+    pool: [
+      { q: 'N<sub>2</sub> + 3H<sub>2</sub> ⇄ 2NH<sub>3</sub> の平衡状態で圧力を高くすると平衡はどちらへ移動するか？', choices: ['右（NH<sub>3</sub>増加）', '左（N<sub>2</sub>, H<sub>2</sub>増加）', '移動しない', '反応停止'], ans: 0, exp: '気体分子数が減少する右方向へ移動。' },
+      { q: '塩化鉄(III)水溶液（FeCl<sub>3</sub>）で赤紫色〜青紫色に呈色する有機化合物は？', choices: ['エタノール', '酢酸', 'フェノール', 'アセトン'], ans: 2, exp: 'フェノール類の呈色反応です。' },
+      { q: '分子式 C<sub>2</sub>H<sub>6</sub>O の構造異性体はエタノールと何か？', choices: ['ジメチルエーテル', 'アセトアルデヒド', '酢酸', 'ギ酸メチル'], ans: 0, exp: 'ジメチルエーテルです。' },
+      { q: 'Ag<sup>+</sup> を含む水溶液に希塩酸を加えたときに生じる沈殿の色は？', choices: ['白色', '黄色', '赤褐色', '黒色'], ans: 0, exp: 'AgCl は白色沈殿です。' },
+      { q: '鉛蓄電池が「放電」するとき、正極・負極の両極板に生成する白色物質は？', choices: ['Pb', 'PbO<sub>2</sub>', 'PbSO<sub>4</sub>', 'H<sub>2</sub>SO<sub>4</sub>'], ans: 2, exp: '両極とも PbSO₄ が生成します。' },
+      { q: '銀鏡反応（還元性）を示す化合物はどれか？', choices: ['アセトン', 'エタノール', 'アセトアルデヒド', '酢酸'], ans: 2, exp: 'アルデヒド基を持つアセトアルデヒド。' },
+      { q: '面心立方格子の単位格子中に含まれる原子の総数はいくつか？', choices: ['1個', '2個', '4個', '6個'], ans: 2, exp: '頂点8×1/8 + 面心6×1/2 = 4個。' },
+      { q: '体心立方格子の単位格子中に含まれる原子の総数はいくつか？', choices: ['1個', '2個', '4個', '8個'], ans: 1, exp: '頂点8×1/8 + 体心1 = 2個。' },
+      { q: '銅(II)イオン（Cu<sup>2+</sup>）を含む水溶液に過剰のアンモニア水を加えたときの色は？', choices: ['深青色', '白色', '赤褐色', '無色'], ans: 0, exp: '[Cu(NH₃)₄]²⁺ の深青色溶液になります。' },
+      { q: '電気分解で1 mol の電子が運ぶ電気量（ファラデー定数）は約いくらか？', choices: ['9.65×10<sup>4</sup> C/mol', '6.02×10<sup>23</sup> C/mol', '1.60×10<sup>-19</sup> C/mol', '8.31×10<sup>3</sup> C/mol'], ans: 0, exp: '約 9.65×10⁴ C/mol です。' }
+    ]
+  },
+  biology: {
+    id: 'biology', name: '生物', timeLimit: 32, maxPoints: 100,
+    pool: [
+      { q: '好気呼吸の3過程のうち最も多くのATPが合成される段階は？', choices: ['解糖系', 'クエン酸回路', '電子伝達系', 'アルコール発酵'], ans: 2, exp: 'ミトコンドリア内膜の電子伝達系です。' },
+      { q: '光合成のカルビン・ベンソン回路が行われる葉緑体の場所は？', choices: ['チラコイド膜', 'ストロマ', 'マトリックス', 'クリステ'], ans: 1, exp: 'ストロマで行われます。' },
+      { q: 'DNAの複製様式として正しいものは？', choices: ['保存的複製', '半保存的複製', '分散的複製', '逆転写複製'], ans: 1, exp: '半保存的複製です。' },
+      { q: '有髄神経繊維でランビエ絞輪を飛び飛びに興奮が伝わる現象は？', choices: ['全か無かの法則', '跳躍伝導', 'シナプス伝達', '不応期'], ans: 1, exp: '跳躍伝導です。' },
+      { q: '両生類の発生で原口背唇部が予定外胚葉に働きかけて神経管を形成させる現象は？', choices: ['誘導', '変態', '脱分化', 'アポトーシス'], ans: 0, exp: '形成体による誘導です。' },
+      { q: '空気中のN<sub>2</sub>をアンモニウムイオンに変える（窒素固定する）細菌は？', choices: ['硝酸菌', '脱窒菌', '根粒菌', '乳酸菌'], ans: 2, exp: 'マメ科植物に共生する根粒菌など。' },
+      { q: 'mRNA前駆体からイントロンを取り除きエキソンをつなぐ過程は？', choices: ['スプライシング', '翻訳', '形質転換', 'PCR'], ans: 0, exp: 'スプライシングです。' },
+      { q: 'DNAの特定の領域を試験管内で指数関数的に増幅する手法は？', choices: ['PCR法', '電気泳動法', '遠心分離法', 'クロマトグラフィー'], ans: 0, exp: 'PCR（ポリメラーゼ連鎖反応）法です。' },
+      { q: '植物の茎の先端で作られ、光屈性や頂芽優勢に関わる植物ホルモンは？', choices: ['オーキシン', 'エチレン', 'アブシシン酸', 'ジベレリン'], ans: 0, exp: 'オーキシン（IAA）です。' },
+      { q: '光受容細胞のうち、明るい場所で色の識別に関わる視細胞は？', choices: ['錐体細胞', '桿体細胞', '双極細胞', '神経節細胞'], ans: 0, exp: '錐体細胞が色覚、桿体細胞が暗所視です。' }
+    ]
+  },
+  earth: {
+    id: 'earth', name: '地学', timeLimit: 32, maxPoints: 100,
+    pool: [
+      { q: '地震波のP波とS波のうち、液体（外核）を伝わることができないのは？', choices: ['P波（縦波）', 'S波（横波）', '両方伝わらない', '両方伝わる'], ans: 1, exp: '横波のS波は液体を伝わりません。' },
+      { q: '北半球で地球の自転によるコリオリの力は運動方向に対してどちら向きに働くか？', choices: ['右向き', '左向き', '進行方向と同じ', '進行方向と逆'], ans: 0, exp: '北半球では右向きに働きます。' },
+      { q: 'HR図上で太陽など多くの恒星が帯状に分布する領域は？', choices: ['赤色巨星', '白色矮星', '主系列', '超巨星'], ans: 2, exp: '主系列星です。' },
+      { q: '年周視差が 0.1 秒角の恒星までの距離は何パーセク（pc）か？', choices: ['0.1 pc', '1 pc', '10 pc', '100 pc'], ans: 2, exp: 'd = 1 / 0.1 = 10 pc。' },
+      { q: '遠方の銀河ほど速く遠ざかることを示す宇宙膨張の法則は？', choices: ['ケプラーの法則', 'ハッブル・ルメートルの法則', 'ウィーンの変位則', 'シュテファン・ボルツマンの法則'], ans: 1, exp: 'v = H₀d です。' },
+      { q: '中生代を代表する示準化石の組み合わせは？', choices: ['三葉虫・フズリナ', 'アンモナイト・恐竜', 'ナウマンゾウ・ビカリア', 'サンヨウチュウ・ビカリア'], ans: 1, exp: '中生代＝アンモナイト・恐竜。' },
+      { q: '気圧傾度力とコリオリの力がつり合って等圧線に平行に吹く上空の風は？', choices: ['地衡風', '海陸風', '貿易風', 'フェーン'], ans: 0, exp: '地衡風です。' },
+      { q: 'マグニチュードが 2 増えると、地震のエネルギーは約何倍になるか？', choices: ['2倍', '32倍', '100倍', '1000倍'], ans: 3, exp: '1増えると約32倍、2増えると1000倍。' },
+      { q: '海洋プレートが生成される海底山脈を何というか？', choices: ['海嶺', '海溝', '海山', '島弧'], ans: 0, exp: '中央海嶺でマントル物質が上昇します。' },
+      { q: '古生代末期に形成された超大陸の名称は？', choices: ['パンゲア', 'ゴンドワナ', 'ローラシア', 'ロディニア'], ans: 0, exp: '超大陸パンゲアです。' }
+    ]
+  },
+  phys_b: {
+    id: 'phys_b', name: '物理基礎', timeLimit: 45, maxPoints: 50, useMemo: true, gen: 'phys_b',
+    pool: [
+      { q: 'ばね定数 50 N/m のばねを 0.2 m 伸ばすのに必要な力は？', choices: ['5 N', '10 N', '25 N', '100 N'], ans: 1, exp: 'F = 50 × 0.2 = 10 N。' },
+      { q: '質量 2 kg、速さ 4 m/s の物体の運動エネルギーは？', choices: ['8 J', '16 J', '32 J', '64 J'], ans: 1, exp: '1/2 × 2 × 16 = 16 J。' },
+      { q: '100 V の電源につないで 3 A 流れる電熱器の消費電力は？', choices: ['33 W', '103 W', '300 W', '900 W'], ans: 2, exp: 'P = IV = 300 W。' },
+      { q: '100 J の仕事を 5 秒間で行ったときの仕事率は？', choices: ['20 W', '50 W', '105 W', '500 W'], ans: 0, exp: '100 / 5 = 20 W。' },
+      { q: '重力加速度 9.8 m/s<sup>2</sup> のとき、自由落下 2 秒後の速さは？', choices: ['4.9 m/s', '9.8 m/s', '19.6 m/s', '29.4 m/s'], ans: 2, exp: 'v = gt = 19.6 m/s。' },
+      { q: 'セルシウス温度 27 ℃ は絶対温度で何 K か？', choices: ['246 K', '273 K', '300 K', '327 K'], ans: 2, exp: '27 + 273 = 300 K。' },
+      { q: '振動数 440 Hz と 443 Hz の音を同時に鳴らしたとき、1秒間のうなりの回数は？', choices: ['3回', '6回', '441.5回', '883回'], ans: 0, exp: '|443 − 440| = 3回。' },
+      { q: '10 Ω と 10 Ω の抵抗を「並列」につないだときの合成抵抗は？', choices: ['5 Ω', '10 Ω', '20 Ω', '100 Ω'], ans: 0, exp: '並列なので 10/2 = 5 Ω。' }
+    ]
+  },
+  chem_b: {
+    id: 'chem_b', name: '化学基礎', timeLimit: 24, maxPoints: 50,
+    pool: [
+      { q: '原子番号が同じで中性子の数が異なる原子どうしを何というか？', choices: ['同素体', '同位体', '異性体', '錯イオン'], ans: 1, exp: '同位体（アイソトープ）です。' },
+      { q: 'アボガドロ定数は約いくつか？', choices: ['6.0×10<sup>23</sup>', '6.0×10<sup>20</sup>', '2.24×10<sup>23</sup>', '1.0×10<sup>23</sup>'], ans: 0, exp: '約 6.02×10²³ /mol。' },
+      { q: '塩化ナトリウム（NaCl）の結晶を作っている化学結合は？', choices: ['共有結合', 'イオン結合', '金属結合', '水素結合'], ans: 1, exp: 'イオン結合です。' },
+      { q: 'ブレンステッド・ローリーの定義で「酸」とは？', choices: ['H<sup>+</sup> を与える物質', 'H<sup>+</sup> を受け取る物質', 'OH<sup>-</sup> を出す物質', '電子を受け取る物質'], ans: 0, exp: 'H⁺ を与える物質です。' },
+      { q: '炎色反応で「黄色」を示す元素は？', choices: ['リチウム(Li)', 'ナトリウム(Na)', 'カリウム(K)', '銅(Cu)'], ans: 1, exp: 'ナトリウムは黄色です。' },
+      { q: 'イオン化傾向が最も大きい金属は？', choices: ['鉄(Fe)', '銅(Cu)', '金(Au)', 'カリウム(K)'], ans: 3, exp: 'カリウム(K)が非常に大きい。' },
+      { q: '水（H<sub>2</sub>O）の分子量は？（H=1, O=16）', choices: ['17', '18', '19', '32'], ans: 1, exp: '1×2 + 16 = 18。' },
+      { q: '同じ元素から成り性質が異なる単体どうし（黒鉛とダイヤモンドなど）を何というか？', choices: ['同素体', '同位体', '異性体', '混合物'], ans: 0, exp: '同素体（SCOP）です。' },
+      { q: '沸点の差を利用して液体混合物を分離する操作は？', choices: ['ろ過', '蒸留', '再結晶', '抽出'], ans: 1, exp: '蒸留です。' },
+      { q: 'K殻に収容できる電子の最大数はいくつか？', choices: ['2個', '8個', '18個', '32個'], ans: 0, exp: '2n² より K殻(n=1)は2個。' }
+    ]
+  },
+  bio_b: {
+    id: 'bio_b', name: '生物基礎', timeLimit: 24, maxPoints: 50,
+    pool: [
+      { q: '核膜を持たない「原核生物」に分類されるものは？', choices: ['大腸菌', '酵母菌', 'ゾウリムシ', 'オオカナダモ'], ans: 0, exp: '大腸菌などの細菌類です。' },
+      { q: '細胞内でエネルギーの通貨として働く物質は？', choices: ['DNA', 'ATP', 'RNA', 'HCl'], ans: 1, exp: 'ATPです。' },
+      { q: 'DNAでアデニン(A)と相補的に結合する塩基は？', choices: ['グアニン(G)', 'シトシン(C)', 'チミン(T)', 'ウラシル(U)'], ans: 2, exp: 'AとT、GとCです。' },
+      { q: 'すい臓のランゲルハンス島B細胞から分泌され血糖値を下げるホルモンは？', choices: ['アドレナリン', 'グルカゴン', 'インスリン', '糖質コルチコイド'], ans: 2, exp: 'インスリンです。' },
+      { q: '体液性免疫で抗体を産生する細胞は？', choices: ['抗体産生細胞（形質細胞）', 'キラーT細胞', '赤血球', '血小板'], ans: 0, exp: 'B細胞から分化した抗体産生細胞です。' },
+      { q: '体を緊張・興奮状態（心拍数増加など）にする自律神経は？', choices: ['交感神経', '副交感神経', '運動神経', '感覚神経'], ans: 0, exp: '交感神経です。' },
+      { q: 'DNAの遺伝情報がmRNAに写し取られる過程は？', choices: ['複製', '転写', '翻訳', '分裂'], ans: 1, exp: '転写です。' },
+      { q: '肝臓でアンモニアから合成される毒性の低い物質は？', choices: ['尿素', 'グリコーゲン', '胆汁', 'グルコース'], ans: 0, exp: '尿素に変換され腎臓から排出されます。' },
+      { q: '酸素を使って有機物を分解しATPを作る細胞小器官は？', choices: ['ミトコンドリア', 'リボソーム', 'ゴルジ体', '液胞'], ans: 0, exp: 'ミトコンドリアです。' },
+      { q: 'mRNAの塩基配列からタンパク質を合成する過程は？', choices: ['翻訳', '転写', '複製', '変異'], ans: 0, exp: 'リボソームで行われる翻訳です。' }
+    ]
+  },
+  earth_b: {
+    id: 'earth_b', name: '地学基礎', timeLimit: 24, maxPoints: 50,
+    pool: [
+      { q: '地殻とマントルの境界にある不連続面は？', choices: ['モホロビチッチ不連続面', 'グーテンベルク不連続面', 'レーマン不連続面', 'コンラッド不連続面'], ans: 0, exp: 'モホ面と呼ばれます。' },
+      { q: '粘性が高く溶岩ドームを作りやすいマグマの性質は？', choices: ['SiO<sub>2</sub>が多く温度が低い', 'SiO<sub>2</sub>が少なく温度が高い', '水分がない', '鉄分が多い'], ans: 0, exp: '流紋岩質マグマです。' },
+      { q: 'オゾン層が存在する大気の層は？', choices: ['対流圏', '成層圏', '中間圏', '熱圏'], ans: 1, exp: '成層圏です。' },
+      { q: '日本の夏に高温多湿の天気をもたらす気団は？', choices: ['シベリア気団', 'オホーツク海気団', '小笠原気団', '揚子江気団'], ans: 2, exp: '小笠原気団です。' },
+      { q: '太陽表面の周囲より温度が低く暗く見える領域は？', choices: ['プロミネンス', '黒点', 'コロナ', 'フレア'], ans: 1, exp: '黒点です。' },
+      { q: '恐竜が繁栄した地質時代は？', choices: ['先カンブリア時代', '古生代', '中生代', '新生代'], ans: 2, exp: '中生代です。' },
+      { q: '地球の年齢は約何億年か？', choices: ['約46億年', '約138億年', '約5億年', '約10億年'], ans: 0, exp: '約46億年前です。' },
+      { q: '日本の太平洋側を北上する世界有数の暖流は？', choices: ['黒潮（日本海流）', '親潮（千島海流）', '対馬海流', 'リマン海流'], ans: 0, exp: '黒潮（日本海流）です。' },
+      { q: '太陽のエネルギー源となっている反応は？', choices: ['水素の核融合反応', 'ウランの核分裂反応', '化学燃焼', '重力収縮のみ'], ans: 0, exp: '中心部での水素の核融合反応です。' },
+      { q: '雲や雨などの気象現象が主に起こる大気の最も低い層は？', choices: ['対流圏', '成層圏', '中間圏', '熱圏'], ans: 0, exp: '対流圏です。' }
+    ]
+  },
+  math1a: {
+    id: 'math1a', name: '数学Ⅰ・A', timeLimit: 60, maxPoints: 100, useMemo: true, gen: 'math1a',
+    pool: [
+      { q: '△ABC で b = 3, c = 2, A = 60° のとき、余弦定理より辺 a の長さは？', choices: ['√5', '√7', '3', '√13'], ans: 1, exp: 'a² = 9 + 4 − 6 = 7 より √7。' },
+      { q: '実数 x について、「x = 2」は「x<sup>2</sup> = 4」であるための何条件か？', choices: ['十分条件だが、必要条件ではない', '必要条件だが、十分条件ではない', '必要十分条件', 'どちらでもない'], ans: 0, exp: 'x=2 ⇒ x²=4 は真、逆は偽なので十分条件。' },
+      { q: 'サイコロを2個同時に投げるとき、出た目の和が 8 になる確率は？', choices: ['1/9', '5/36', '1/6', '7/36'], ans: 1, exp: '5通りなので 5/36。' },
+      { q: 'sin θ = 3/5（0° < θ < 90°）のとき、cos θ の値は？', choices: ['1/5', '2/5', '4/5', '3/4'], ans: 2, exp: 'cosθ = √(1 − 9/25) = 4/5。' },
+      { q: '男子3人・女子2人の計5人が一列に並ぶとき、並び方は何通りか？', choices: ['24通り', '60通り', '120通り', '720通り'], ans: 2, exp: '5! = 120通り。' },
+      { q: '正の約数の個数が 12 個である自然数はどれか？', choices: ['36', '48', '60', '72'], ans: 2, exp: '60 = 2²×3¹×5¹ より (2+1)(1+1)(1+1) = 12個。' }
+    ]
+  },
+  math2bc: {
+    id: 'math2bc', name: '数学Ⅱ・B・C', timeLimit: 60, maxPoints: 100, useMemo: true, gen: 'math2bc',
+    pool: [
+      { q: '2点 A(1, 2), B(4, 6) 間の距離 AB は？', choices: ['3', '4', '5', '7'], ans: 2, exp: '√(3² + 4²) = 5。' },
+      { q: 'log<sub>2</sub> 8 + log<sub>2</sub> 4 − log<sub>2</sub> 2 の値は？', choices: ['3', '4', '5', '6'], ans: 1, exp: '3 + 2 − 1 = 4。' },
+      { q: '関数 f(x) = x<sup>3</sup> − 3x<sup>2</sup> + 2x の x = 2 における微分係数 f\'(2) は？', choices: ['0', '2', '4', '6'], ans: 1, exp: 'f\'(x) = 3x² − 6x + 2 より 2。' },
+      { q: '初項 2、公比 3 の等比数列の初項から第 4 項までの和は？', choices: ['40', '60', '80', '82'], ans: 2, exp: '2 + 6 + 18 + 54 = 80。' },
+      { q: 'sin 75° の値を加法定理で求めるとどれか？', choices: ['(√6 + √2)/4', '(√6 − √2)/4', '(√3 + 1)/2', '√2 / 2'], ans: 0, exp: 'sin45°cos30° + cos45°sin30° = (√6 + √2)/4。' },
+      { q: '2直線 y = 2x + 1 と y = ax − 3 が垂直に交わるとき a の値は？', choices: ['-1/2', '1/2', '-2', '2'], ans: 0, exp: '傾きの積が -1 なので a = -1/2。' }
+    ]
+  },
+  info: {
+    id: 'info', name: '情報Ⅰ', timeLimit: 22, maxPoints: 100, useMemo: true, gen: 'info',
+    pool: [
+      { q: '2つの入力が「異なるときだけ 1 を出力する」論理回路は？', choices: ['AND回路', 'OR回路', 'XOR回路', 'NAND回路'], ans: 2, exp: '排他的論理和（XOR回路）です。' },
+      { q: 'ドメイン名とIPアドレスを相互に変換する仕組みは？', choices: ['HTTP', 'DNS', 'SMTP', 'FTP'], ans: 1, exp: 'DNSです。' },
+      { q: '公開鍵暗号方式で送信者がデータを「暗号化」するときに使う鍵は？', choices: ['受信者の公開鍵', '受信者の秘密鍵', '送信者の秘密鍵', '共通鍵'], ans: 0, exp: '受信者の公開鍵で暗号化します。' },
+      { q: '整列済みデータから中央値と比較して範囲を半分ずつ絞る探索法は？', choices: ['線形探索', '二分探索', 'バブルソート', '選択ソート'], ans: 1, exp: '二分探索（バイナリサーチ）です。' },
+      { q: '100×100画素、1画素24ビットの無圧縮画像のデータ量は約何バイト？', choices: ['30,000 バイト', '24,000 バイト', '240,000 バイト', '10,000 バイト'], ans: 0, exp: '10,000 × 3バイト = 30,000バイト。' },
+      { q: '2つの変数の相関関係の強さを -1 から +1 で表す指標は？', choices: ['標準偏差', '相関係数', '四分位範囲', '中央値'], ans: 1, exp: '相関係数です。' },
+      { q: '情報セキュリティの3要素（CIA）に含まれないものは？', choices: ['機密性', '完全性', '可用性', '匿名性'], ans: 3, exp: '機密性・完全性・可用性の3つです。' },
+      { q: 'IPv4アドレスは何ビットで構成されているか？', choices: ['16ビット', '32ビット', '64ビット', '128ビット'], ans: 1, exp: 'IPv4は32ビット、IPv6は128ビットです。' },
+      { q: 'アナログ音声をデジタル化する3段階の正しい順序は？', choices: ['標本化→量子化→符号化', '量子化→標本化→符号化', '符号化→標本化→量子化', '標本化→符号化→量子化'], ans: 0, exp: '標本化→量子化→符号化です。' },
+      { q: '1バイト（Byte）は何ビット（bit）か？', choices: ['4ビット', '8ビット', '16ビット', '1024ビット'], ans: 1, exp: '1バイト = 8ビットです。' }
+    ]
+  }
+};
+
+const SOCIAL_LIST = ['geo', 'jhist', 'whist', 'pol_econ', 'ethics'];
+const SCI_BUNKEI_LIST = ['phys_b', 'chem_b', 'bio_b', 'earth_b'];
+const SCI_RIKEI_LIST = ['physics', 'chemistry', 'biology', 'earth'];
+
+/**
+ * =========================================================================
+ * 5. ゲーム状態＆進行ロジック
+ * =========================================================================
+ */
+const State = {
+  course: 'bunkei',
+  questionsPerSubject: 3,
+  selectedSocials: ['jhist', 'geo'],
+  selectedSciences: ['phys_b', 'chem_b'],
+
+  schedule: [],
+  schedIdx: 0,
+  qIdx: 0,
+  currentQuestions: [],
+  subjectStates: [],
+  scores: {},
+  answerHistory: [],
+  reviewFilterSubject: 'ALL',
+
+  timeLeft: 0,
+  maxTime: 0,
+  timerId: null,
+  ambientEventTimerId: null,
+  toastTimerId: null,
+  lastTickSec: -1,
+
+  isAnswering: false,
+  vomitUsed: false,
+  cheatSuccessCount: 0,
+  caughtCheating: false,
+  caughtSubjectName: '',
+  lastShareImageDataUrl: ''
+};
+
+const $ = id => document.getElementById(id);
+
+function renderSelectionUI() {
+  const isBun = State.course === 'bunkei';
+  const socReq = isBun ? 2 : 1;
+
+  $('course-bunkei').className = `border-2 rounded-xl p-2.5 text-left game-btn ${isBun ? 'border-emerald-700 bg-emerald-50 text-emerald-900 shadow' : 'border-gray-300 bg-white text-gray-600'}`;
+  $('course-rikei').className  = `border-2 rounded-xl p-2.5 text-left game-btn ${!isBun ? 'border-indigo-700 bg-indigo-50 text-indigo-900 shadow' : 'border-gray-300 bg-white text-gray-600'}`;
+
+  $('mode-3q').className = `border-2 rounded-xl p-2 text-left game-btn ${State.questionsPerSubject === 3 ? 'border-amber-600 bg-amber-50 text-amber-950 shadow' : 'border-gray-300 bg-white text-gray-600'}`;
+  $('mode-5q').className = `border-2 rounded-xl p-2 text-left game-btn ${State.questionsPerSubject === 5 ? 'border-amber-600 bg-amber-50 text-amber-950 shadow' : 'border-gray-300 bg-white text-gray-600'}`;
+
+  $('social-step-title').textContent = isBun ? '地理歴史・公民（2科目選択 / 各100点）' : '地理歴史・公民（1科目選択 / 100点）';
+  const socWrap = $('social-options');
+  socWrap.innerHTML = '';
+  SOCIAL_LIST.forEach(id => {
+    const active = State.selectedSocials.includes(id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `select-pill border-2 rounded-lg py-1.5 px-2 text-xs font-bold game-btn ${active ? 'active' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`;
+    btn.textContent = SUBJECT_DB[id].name;
+    btn.addEventListener('click', () => {
+      SoundEngine.playSelect();
+      if (State.selectedSocials.includes(id)) {
+        State.selectedSocials = State.selectedSocials.filter(x => x !== id);
+      } else {
+        if (State.selectedSocials.length >= socReq) State.selectedSocials.shift();
+        State.selectedSocials.push(id);
+      }
+      renderSelectionUI();
+    });
+    socWrap.appendChild(btn);
+  });
+
+  const socOk = State.selectedSocials.length === socReq;
+  $('social-status').textContent = `${State.selectedSocials.length}/${socReq} 選択済`;
+  $('social-status').className = `text-xs font-bold ${socOk ? 'text-emerald-700' : 'text-rose-600'}`;
+
+  const sciList = isBun ? SCI_BUNKEI_LIST : SCI_RIKEI_LIST;
+  $('science-step-title').textContent = isBun ? '理科基礎（2科目選択 / 各50点）' : '専門理科（2科目選択 / 各100点）';
+  const sciWrap = $('science-options');
+  sciWrap.innerHTML = '';
+  sciList.forEach(id => {
+    const active = State.selectedSciences.includes(id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `select-pill border-2 rounded-lg py-1.5 px-1.5 text-xs font-bold game-btn ${active ? 'active' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`;
+    btn.textContent = SUBJECT_DB[id].name;
+    btn.addEventListener('click', () => {
+      SoundEngine.playSelect();
+      if (State.selectedSciences.includes(id)) {
+        State.selectedSciences = State.selectedSciences.filter(x => x !== id);
+      } else {
+        if (State.selectedSciences.length >= 2) State.selectedSciences.shift();
+        State.selectedSciences.push(id);
+      }
+      renderSelectionUI();
+    });
+    sciWrap.appendChild(btn);
+  });
+
+  const sciOk = State.selectedSciences.length === 2;
+  $('science-status').textContent = `${State.selectedSciences.length}/2 選択済`;
+  $('science-status').className = `text-xs font-bold ${sciOk ? 'text-emerald-700' : 'text-rose-600'}`;
+  $('btn-start-game').disabled = !(socOk && sciOk);
+}
+
+function showScreen(key) {
+  ['screen-title', 'screen-subject-intro', 'screen-quiz', 'screen-day1-result', 'screen-interrogation', 'screen-final-result']
+    .forEach(id => $(id).classList.add('hidden'));
+  $(key).classList.remove('hidden');
+  $('danger-overlay').classList.add('hidden');
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestionsForSubject(sub, count) {
+  const list = [];
+  const staticShuffled = shuffle(sub.pool);
+  const genCount = sub.gen ? Math.min(Math.ceil(count / 2), count) : 0;
+  for (let i = 0; i < genCount; i++) list.push(Generators[sub.gen]());
+  let idx = 0;
+  while (list.length < count && idx < staticShuffled.length) list.push(staticShuffled[idx++]);
+  return shuffle(list);
+}
+
+function calcPoints(correct, maxPoints) {
+  return Math.round((correct / State.questionsPerSubject) * maxPoints);
+}
+
+function speakEnglish(text) {
+  if (!('speechSynthesis' in window) || SoundEngine.muted) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function stopSpeech() {
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
+function startExam() {
+  SoundEngine.init();
+  Classroom3D.titleOrbit = false;
+  Classroom3D.cameraLocked = false;
+  Classroom3D.proctorOverrideTarget = null;
+  if (Classroom3D.warningSlipMesh) Classroom3D.warningSlipMesh.visible = false;
+  Classroom3D.setViewPreset('front');
+
+  $('warning-slip-banner').classList.add('hidden');
+  $('caught-overlay').classList.add('hidden');
+  SoundEngine.stopHeartbeat();
+
+  const isBun = State.course === 'bunkei';
+  const sciPts = isBun ? 50 : 100;
+
+  const day1 = isBun
+    ? [
+        { id: State.selectedSocials[0], day: 1, period: '第1限', maxPoints: 100 },
+        { id: State.selectedSocials[1], day: 1, period: '第2限', maxPoints: 100 },
+        { id: 'japanese',               day: 1, period: '第3限', maxPoints: 200 },
+        { id: 'eng_read',               day: 1, period: '第4限', maxPoints: 100 },
+        { id: 'eng_listen',             day: 1, period: '第5限', maxPoints: 100 }
+      ]
+    : [
+        { id: State.selectedSocials[0], day: 1, period: '第1限', maxPoints: 100 },
+        { id: 'japanese',               day: 1, period: '第2限', maxPoints: 200 },
+        { id: 'eng_read',               day: 1, period: '第3限', maxPoints: 100 },
+        { id: 'eng_listen',             day: 1, period: '第4限', maxPoints: 100 }
+      ];
+
+  const day2 = [
+    { id: State.selectedSciences[0], day: 2, period: '第1限', maxPoints: sciPts },
+    { id: State.selectedSciences[1], day: 2, period: '第2限', maxPoints: sciPts },
+    { id: 'math1a',                  day: 2, period: '第3限', maxPoints: 100 },
+    { id: 'math2bc',                 day: 2, period: '第4限', maxPoints: 100 },
+    { id: 'info',                    day: 2, period: '第5限', maxPoints: 100 }
+  ];
+
+  State.schedule = [...day1, ...day2];
+  State.scores = {};
+  State.answerHistory = [];
+  State.schedule.forEach(x => { State.scores[x.id] = { correct: 0, points: 0, maxPoints: x.maxPoints }; });
+
+  State.schedIdx = 0;
+  State.vomitUsed = false;
+  State.cheatSuccessCount = 0;
+  State.caughtCheating = false;
+  State.caughtSubjectName = '';
+
+  startSubject(0);
+}
+
+function startSubject(idx) {
+  stopAllTimers();
+  SoundEngine.stopAmbient();
+  stopSpeech();
+  State.schedIdx = idx;
+  State.qIdx = 0;
+
+  const item = State.schedule[idx];
+  const sub = SUBJECT_DB[item.id];
+  State.currentQuestions = buildQuestionsForSubject(sub, State.questionsPerSubject);
+
+  State.subjectStates = State.currentQuestions.map(() => ({
+    selectedIdx: -1,
+    timeLeft: sub.timeLimit,
+    maxTime: sub.timeLimit,
+    locked: false,
+    cheated: false,
+    memo: ''
+  }));
+
+  Classroom3D.updateBlackboard(`${item.day}日目 ${item.period}：${sub.name}`, `配点 ${item.maxPoints}点 ／ 全${State.questionsPerSubject}問 ／ 1問 ${sub.timeLimit}秒`);
+
+  $('intro-day-badge').textContent = `${item.day}日目 ${item.period}`;
+  $('intro-subject-name').textContent = sub.name;
+  $('intro-meta').textContent = `配点：${item.maxPoints}点 ／ 1問 ${sub.timeLimit}秒`;
+  $('intro-subject-desc').textContent = sub.id === 'eng_read'
+    ? `全${State.questionsPerSubject}問・英単語の意味4択（制限時間内なら選び直し可能）`
+    : sub.useMemo ? `全${State.questionsPerSubject}問・計算メモ帳使用可能（タブで戻り修正可）` : `全${State.questionsPerSubject}問・マークシート方式（タブで戻り修正可）`;
+
+  showScreen('screen-subject-intro');
+  SoundEngine.playChime();
+  setTimeout(() => {
+    State.isAnswering = true;
+    showScreen('screen-quiz');
+    switchQuestion(0, true);
+    startTimers();
+    SoundEngine.startAmbient();
+  }, 1500);
+}
+
+function switchQuestion(targetIdx, isInitial = false) {
+  if (targetIdx < 0 || targetIdx >= State.currentQuestions.length) return;
+  if (!isInitial && State.subjectStates[State.qIdx]) {
+    State.subjectStates[State.qIdx].memo = $('calc-memo-area').value;
+    SoundEngine.playSelect();
+  }
+
+  State.qIdx = targetIdx;
+  const item = State.schedule[State.schedIdx];
+  const sub = SUBJECT_DB[item.id];
+  const qData = State.currentQuestions[State.qIdx];
+  const st = State.subjectStates[State.qIdx];
+
+  State.timeLeft = st.timeLeft;
+  State.maxTime = st.maxTime;
+  State.lastTickSec = Math.ceil(st.timeLeft);
+  Classroom3D.cameraLocked = false;
+  Classroom3D.proctorOverrideTarget = null;
+
+  $('quiz-day-label').textContent = `${item.day}日目`;
+  $('quiz-subject-label').textContent = sub.name;
+  $('quiz-qnum-label').textContent = `${State.qIdx + 1}/${State.questionsPerSubject}`;
+  $('quiz-question-text').innerHTML = qData.q;
+
+  if (sub.isListening) {
+    $('listening-controls').classList.remove('hidden');
+    $('listening-subtitle').textContent = `"${qData.audioText}"`;
+    $('listening-subtitle').classList.toggle('hidden', !$('toggle-subtitle').checked);
+    if (!st.locked) speakEnglish(qData.audioText);
+  } else {
+    $('listening-controls').classList.add('hidden');
+    stopSpeech();
+  }
+
+  if (sub.useMemo) {
+    $('calc-memo-wrapper').classList.remove('hidden');
+    $('calc-memo-area').value = st.memo || '';
+  } else {
+    $('calc-memo-wrapper').classList.add('hidden');
+  }
+
+  renderChoices();
+  renderQuestionTabs();
+  updateNavButtons();
+  updateVomitBtn();
+  updateCheatBtnState();
+  updateTimerUI();
+}
+
+function updateTimerUI() {
+  const st = State.subjectStates[State.qIdx];
+  if (!st) return;
+  $('quiz-timer-text').textContent = st.timeLeft.toFixed(1);
+  const pct = st.maxTime > 0 ? Math.max(0, Math.min(100, (st.timeLeft / st.maxTime) * 100)) : 0;
+  $('quiz-timer-bar').style.width = `${pct}%`;
+
+  if (st.timeLeft <= 5.0) {
+    $('quiz-timer-text').className = 'font-mono font-black text-lg sm:text-xl text-red-400 w-12 text-right';
+    $('quiz-timer-bar').className = 'h-full bg-red-500 transition-all duration-100';
+  } else if (st.timeLeft <= 10.0) {
+    $('quiz-timer-text').className = 'font-mono font-black text-lg sm:text-xl text-amber-300 w-12 text-right';
+    $('quiz-timer-bar').className = 'h-full bg-amber-400 transition-all duration-100';
+  } else {
+    $('quiz-timer-text').className = 'font-mono font-black text-lg sm:text-xl text-emerald-400 w-12 text-right';
+    $('quiz-timer-bar').className = 'h-full bg-emerald-500 transition-all duration-100';
+  }
+}
+
+function renderChoices() {
+  const qData = State.currentQuestions[State.qIdx];
+  const st = State.subjectStates[State.qIdx];
+  const marks = ['①', '②', '③', '④'];
+  const wrap = $('quiz-choices');
+  wrap.innerHTML = '';
+
+  qData.choices.forEach((txt, i) => {
+    const isSel = st.selectedIdx === i;
+    const isCheatGlow = st.cheated && i === qData.ans && !st.locked;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `choice-btn w-full text-left border-2 rounded-lg p-2 flex items-center gap-2.5 transition-all game-btn ${
+      isSel ? 'selected border-zinc-900 bg-stone-200' : 'bg-white/95 hover:bg-orange-50 border-gray-300'
+    } ${isCheatGlow ? 'cheat-highlight' : ''}`;
+    btn.disabled = st.locked;
+    btn.innerHTML = `<span class="mark-oval">${marks[i]}</span><span class="font-bold text-gray-800 text-xs sm:text-sm">${txt}</span>`;
+    btn.addEventListener('click', () => handleSelectChoice(i));
+    wrap.appendChild(btn);
+  });
+
+  $('quiz-locked-banner').classList.toggle('hidden', !st.locked);
+}
+
+function renderQuestionTabs() {
+  const wrap = $('question-tabs');
+  wrap.innerHTML = '';
+  const marks = ['①', '②', '③', '④'];
+
+  State.subjectStates.forEach((st, i) => {
+    const isCurrent = i === State.qIdx;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const markStr = st.selectedIdx === -1 ? '未' : marks[st.selectedIdx];
+    const lockStr = st.locked ? '🔒' : `${Math.ceil(st.timeLeft)}s`;
+
+    btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-black border-2 transition-all game-btn flex items-center gap-1 ${
+      isCurrent
+        ? 'bg-gray-900 text-white border-gray-900 shadow'
+        : st.locked
+          ? 'bg-stone-200 text-stone-500 border-stone-300'
+          : st.selectedIdx !== -1
+            ? 'bg-emerald-50 text-emerald-900 border-emerald-400 hover:bg-emerald-100'
+            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+    }`;
+    btn.innerHTML = `<span>第${i + 1}問</span><span class="px-1 rounded text-[10px] ${isCurrent ? 'bg-white/20' : 'bg-black/10'}">${markStr}</span><span class="font-mono text-[10px] opacity-80">${lockStr}</span>`;
+    btn.addEventListener('click', () => switchQuestion(i));
+    wrap.appendChild(btn);
+  });
+}
+
+function updateNavButtons() {
+  $('btn-prev-question').disabled = State.qIdx <= 0;
+  $('btn-next-question').disabled = State.qIdx >= State.currentQuestions.length - 1;
+}
+
+function showMarkToast(msg) {
+  const el = $('mark-feedback-toast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0');
+  if (State.toastTimerId) clearTimeout(State.toastTimerId);
+  State.toastTimerId = setTimeout(() => el.classList.add('opacity-0'), 1800);
+}
+
+function updateCheatBtnState() {
+  const st = State.subjectStates[State.qIdx];
+  if (State.caughtCheating) {
+    $('btn-cheat').disabled = true;
+    $('cheat-btn-label').textContent = '不正確認済（使用不可）';
+  } else {
+    $('btn-cheat').disabled = !State.isAnswering || !st || st.locked || st.cheated;
+    const pct = Math.round(Classroom3D.getCheatInfo().prob * 100);
+    $('cheat-btn-label').textContent = `カンニング (成功率 ${pct}%)`;
+  }
+}
+
+function startTimers() {
+  stopAllTimers();
+  State.timerId = setInterval(() => {
+    if (!State.isAnswering) return;
+    const st = State.subjectStates[State.qIdx];
+    if (!st) return;
+
+    updateProctorHUD();
+
+    if (!st.locked) {
+      st.timeLeft = Math.max(0, st.timeLeft - 0.05);
+      State.timeLeft = st.timeLeft;
+      State.maxTime = st.maxTime;
+      updateTimerUI();
+
+      const secCeil = Math.ceil(st.timeLeft);
+      if (secCeil !== State.lastTickSec) {
+        renderQuestionTabs();
+        if (st.timeLeft <= 5.0 && st.timeLeft > 0) SoundEngine.playTick();
+        State.lastTickSec = secCeil;
+      }
+
+      if (st.timeLeft <= 5.0 && st.timeLeft > 0) $('danger-overlay').classList.remove('hidden');
+      else $('danger-overlay').classList.add('hidden');
+
+      if (st.timeLeft <= 0) {
+        st.locked = true;
+        SoundEngine.playTimeUp();
+        renderChoices();
+        renderQuestionTabs();
+        updateVomitBtn();
+        updateCheatBtnState();
+        $('danger-overlay').classList.add('hidden');
+
+        const nextUnlocked = State.subjectStates.findIndex(x => !x.locked);
+        if (nextUnlocked !== -1) {
+          showMarkToast(`第${State.qIdx + 1}問 時間切れ！未終了の問題へ移動します`);
+          setTimeout(() => {
+            if (State.isAnswering && State.subjectStates[State.qIdx].locked) {
+              const target = State.subjectStates.findIndex(x => !x.locked);
+              if (target !== -1) switchQuestion(target);
+            }
+          }, 900);
+        } else {
+          showMarkToast('全問の時間切れ！この科目を終了します');
+          setTimeout(() => {
+            if (State.isAnswering) finishSubject();
+          }, 1100);
+        }
+      }
+    } else {
+      $('danger-overlay').classList.add('hidden');
+    }
+  }, 50);
+
+  State.ambientEventTimerId = setInterval(() => {
+    if (!State.isAnswering) return;
+    trigger3DAmbientEvent();
+  }, 4800);
+}
+
+function stopAllTimers() {
+  if (State.timerId) { clearInterval(State.timerId); State.timerId = null; }
+  if (State.ambientEventTimerId) { clearInterval(State.ambientEventTimerId); State.ambientEventTimerId = null; }
+  $('danger-overlay').classList.add('hidden');
+}
+
+function updateProctorHUD() {
+  const info = Classroom3D.getCheatInfo();
+  const pct = Math.round(info.prob * 100);
+  $('proctor-status-text').textContent = info.text;
+  $('proctor-status-text').className = info.level === 'danger' ? 'text-red-400 animate-pulse' : info.level === 'warn' ? 'text-amber-300' : 'text-emerald-300';
+  $('cheat-rate-badge').textContent = `成功率 ${pct}%`;
+  if (!State.caughtCheating) $('cheat-btn-label').textContent = `カンニング (成功率 ${pct}%)`;
+}
+
+function trigger3DAmbientEvent() {
+  const r = Math.random();
+  const neighbors = Classroom3D.students.filter(s => s.isNeighbor);
+  if (r < 0.34 && neighbors.length > 0) {
+    const s = neighbors[Math.floor(Math.random() * neighbors.length)];
+    s.jiggleTimer = 2.5;
+    SoundEngine.playJiggleBurst(2400);
+    $('classroom-ticker').textContent = 'ｶﾞﾀｶﾞﾀｶﾞﾀ!! 隣の受験生の激しい貧乏ゆすりで画面が振動している！';
+  } else if (r < 0.58 && neighbors.length > 0) {
+    const s = neighbors[0];
+    s.eraseTimer = 1.6;
+    Classroom3D.shakeAmount = 0.03;
+    $('classroom-ticker').textContent = 'ｺﾞｼｺﾞｼ!! 隣の席が激しく消しゴムをかけている…';
+  } else if (r < 0.78) {
+    SoundEngine.playPenDrop();
+    $('classroom-ticker').textContent = 'ｶﾗﾝｯ!! 後ろの受験生がシャーペンを落として焦っている…';
+  } else {
+    $('classroom-ticker').textContent = '鉛筆がマークシートを走る音と空調の音だけが響いている…';
+  }
+}
+
+function handleSelectChoice(choiceIdx) {
+  if (!State.isAnswering) return;
+  const st = State.subjectStates[State.qIdx];
+  if (!st || st.locked) return;
+
+  const marks = ['①', '②', '③', '④'];
+  const prev = st.selectedIdx;
+
+  if (prev === choiceIdx) {
+    st.selectedIdx = -1;
+    SoundEngine.playEraser();
+    showMarkToast('🧽 消しゴムでマークを消去（未マーク）');
+  } else if (prev !== -1) {
+    st.selectedIdx = choiceIdx;
+    SoundEngine.playEraser();
+    setTimeout(() => SoundEngine.playMarkFill(), 160);
+    showMarkToast(`🧽 消しゴムで修正（${marks[prev]} → ${marks[choiceIdx]}）`);
+  } else {
+    st.selectedIdx = choiceIdx;
+    SoundEngine.playMarkFill();
+    showMarkToast(`✏️ マーク済（${marks[choiceIdx]}）`);
+  }
+
+  renderChoices();
+  renderQuestionTabs();
+}
+
+function requestFinishSubject() {
+  if (!State.isAnswering) return;
+  const unmarked = State.subjectStates.filter(s => s.selectedIdx === -1).length;
+  if (unmarked > 0) {
+    stopAllTimers();
+    showCutin({
+      emoji: '📝',
+      title: '未マークの問題があります',
+      desc: `この科目にはまだマークしていない問題が ${unmarked} 問あります。\nこのまま科目を終了して次へ進みますか？`,
+      border: 'border-amber-600',
+      showBtn: true,
+      showCancel: true,
+      btnText: 'このまま終了する',
+      cancelText: '戻って解き直す',
+      onBtn: () => { hideCutin(); finishSubject(); },
+      onCancel: () => { hideCutin(); startTimers(); }
+    });
+  } else {
+    finishSubject();
+  }
+}
+
+function finishSubject() {
+  State.isAnswering = false;
+  stopAllTimers();
+  SoundEngine.stopAmbient();
+  stopSpeech();
+
+  const item = State.schedule[State.schedIdx];
+  const sub = SUBJECT_DB[item.id];
+  let correctCount = 0;
+
+  State.currentQuestions.forEach((qData, idx) => {
+    const st = State.subjectStates[idx];
+    const isCorrect = st.selectedIdx === qData.ans;
+    if (isCorrect) correctCount++;
+
+    State.answerHistory.push({
+      day: item.day,
+      subjectId: item.id,
+      subjectName: sub.name,
+      qNum: idx + 1,
+      q: qData.q,
+      audioText: qData.audioText || null,
+      choices: qData.choices,
+      selectedIdx: st.selectedIdx,
+      correctIdx: qData.ans,
+      isCorrect,
+      exp: qData.exp
+    });
+  });
+
+  State.scores[item.id].correct = correctCount;
+  State.scores[item.id].points = calcPoints(correctCount, item.maxPoints);
+
+  const day1LastIdx = State.schedule.filter(x => x.day === 1).length - 1;
+  if (State.schedIdx === day1LastIdx) {
+    showDay1Result();
+  } else if (State.schedIdx === State.schedule.length - 1) {
+    if (State.caughtCheating) startInterrogation();
+    else showFinalResult();
+  } else {
+    startSubject(State.schedIdx + 1);
+  }
+}
+
+/**
+ * =========================================================================
+ * 6. 特殊コマンド（🤮ゲロを吐く / 👀カンニング＋警告用紙）
+ * =========================================================================
+ */
+function updateVomitBtn() {
+  const st = State.subjectStates[State.qIdx];
+  if (State.vomitUsed) {
+    $('btn-vomit').disabled = true;
+    $('vomit-btn-label').textContent = 'ゲロ使用済（胃が空）';
+  } else {
+    $('btn-vomit').disabled = !State.isAnswering || !st || st.locked;
+    $('vomit-btn-label').textContent = 'ゲロを吐く (+20秒 / 残1)';
+  }
+}
+
+function useVomit() {
+  const st = State.subjectStates[State.qIdx];
+  if (!State.isAnswering || State.vomitUsed || !st || st.locked) return;
+  State.vomitUsed = true;
+  stopAllTimers();
+  SoundEngine.playVomit();
+
+  $('vomit-overlay').classList.remove('hidden');
+  Classroom3D.cameraLocked = true;
+  Classroom3D.targetPitch = -0.55;
+  Classroom3D.targetRoll = 0.25;
+  Classroom3D.shakeAmount = 0.08;
+  if (typeof THREE !== 'undefined') {
+    Classroom3D.proctorOverrideTarget = new THREE.Vector3(0.9, 0, 1.0);
+  }
+
+  showCutin({
+    emoji: '🤮',
+    title: 'うっ…限界だ…！！',
+    desc: '試験監督「体調不良ですね！配慮措置として現在の問題の制限時間を +20秒 延長します！」',
+    border: 'border-lime-600'
+  });
+
+  setTimeout(() => {
+    hideCutin();
+    $('vomit-overlay').classList.add('hidden');
+    Classroom3D.targetRoll = 0;
+    Classroom3D.targetPitch = -0.08;
+    Classroom3D.cameraLocked = false;
+    Classroom3D.proctorOverrideTarget = null;
+
+    st.timeLeft += 20;
+    st.maxTime = Math.max(st.maxTime, st.timeLeft);
+    State.timeLeft = st.timeLeft;
+    State.maxTime = st.maxTime;
+    State.lastTickSec = Math.ceil(st.timeLeft);
+    updateVomitBtn();
+    updateTimerUI();
+    renderQuestionTabs();
+    startTimers();
+  }, 2100);
+}
+
+function useCheat() {
+  const st = State.subjectStates[State.qIdx];
+  if (!State.isAnswering || !st || st.locked || st.cheated || State.caughtCheating) return;
+  stopAllTimers();
+  SoundEngine.playSelect();
+
+  const info = Classroom3D.getCheatInfo();
+  Classroom3D.cameraLocked = true;
+  Classroom3D.targetYaw = -1.18;
+  Classroom3D.targetPitch = -0.32;
+
+  showCutin({
+    emoji: '👀',
+    title: '右隣の答案を覗き込み中…',
+    desc: `現在の監視状況：${info.text}（成功率 ${Math.round(info.prob * 100)}%）`,
+    border: 'border-amber-500'
+  });
+
+  setTimeout(() => {
+    if (Math.random() < info.prob) {
+      SoundEngine.playCheatSuccess();
+      st.cheated = true;
+      State.cheatSuccessCount++;
+      const qData = State.currentQuestions[State.qIdx];
+      st.selectedIdx = qData.ans;
+      updateCheatBtnState();
+      showCutin({
+        emoji: '✨',
+        title: 'バッチリ見えた！！',
+        desc: '監督は気づいていない！右隣の答案をそのままマークシートに写した！（後から手動変更も可能）',
+        border: 'border-yellow-500'
+      });
+      setTimeout(() => {
+        hideCutin();
+        Classroom3D.cameraLocked = false;
+        Classroom3D.setViewPreset('front');
+        renderChoices();
+        renderQuestionTabs();
+        startTimers();
+      }, 1000);
+    } else {
+      State.caughtCheating = true;
+      State.caughtSubjectName = SUBJECT_DB[State.schedule[State.schedIdx].id].name;
+      updateCheatBtnState();
+
+      if (typeof THREE !== 'undefined') {
+        Classroom3D.proctorOverrideTarget = new THREE.Vector3(0.6, 0, 0.5);
+      }
+      Classroom3D.targetYaw = 0;
+      Classroom3D.targetPitch = -0.58;
+      if (Classroom3D.warningSlipMesh) Classroom3D.warningSlipMesh.visible = true;
+
+      SoundEngine.playSlipPlaced();
+      SoundEngine.startHeartbeat();
+      $('warning-slip-banner').classList.remove('hidden');
+      $('caught-overlay').classList.remove('hidden');
+
+      showCutin({
+        emoji: '📄',
+        title: '……ペタッ。',
+        desc: '試験監督が無言であなたの机の前に白い紙を置いて立ち去った。\n\n【不正行為が確認されました。試験終了後、別室に来てください。】\n\n（心臓が張り裂けそうだが、残りの試験はそのまま受けなければならない…）',
+        border: 'border-red-700',
+        showBtn: true,
+        btnText: '震える手で試験を続行する',
+        onBtn: () => {
+          hideCutin();
+          Classroom3D.cameraLocked = false;
+          Classroom3D.proctorOverrideTarget = null;
+          Classroom3D.setViewPreset('front');
+          startTimers();
+        }
+      });
+    }
+  }, 950);
+}
+
+function showCutin({ emoji, title, desc, border, showBtn = false, showCancel = false, btnText = '確認', cancelText = '戻る', onBtn = null, onCancel = null }) {
+  $('cutin-emoji').textContent = emoji;
+  $('cutin-title').textContent = title;
+  $('cutin-desc').textContent = desc;
+  $('cutin-box').className = `bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-2xl border-4 ${border} space-y-3`;
+  if (showBtn) {
+    $('cutin-action-area').classList.remove('hidden');
+    $('btn-cutin-close').textContent = btnText;
+    $('btn-cutin-close').onclick = onBtn || hideCutin;
+    if (showCancel) {
+      $('btn-cutin-cancel').classList.remove('hidden');
+      $('btn-cutin-cancel').textContent = cancelText;
+      $('btn-cutin-cancel').onclick = onCancel || hideCutin;
+    } else {
+      $('btn-cutin-cancel').classList.add('hidden');
+    }
+  } else {
+    $('cutin-action-area').classList.add('hidden');
+  }
+  $('cutin-overlay').classList.remove('hidden');
+}
+function hideCutin() { $('cutin-overlay').classList.add('hidden'); }
+
+/**
+ * =========================================================================
+ * 7. 別室 事情聴取イベント
+ * =========================================================================
+ */
+function startInterrogation() {
+  stopAllTimers();
+  SoundEngine.stopAmbient();
+  stopSpeech();
+  $('caught-overlay').classList.add('hidden');
+  showScreen('screen-interrogation');
+
+  const subName = State.caughtSubjectName || '試験';
+  const steps = [
+    {
+      badge: '事情聴取 1 / 3',
+      speaker: '試験監督長',
+      text: `「……座りなさい。先ほどの『${subName}』の試験中、あなたが右隣の受験生の答案を覗き込んでいたのを、私と副監督官の2名がはっきりと現認しています。机に置いた用紙も読みましたね？ 間違いありませんか？」`,
+      choices: [
+        { label: '「……申し訳ありません。魔が差して見てしまいました」と素直に認める', reply: '「……正直に認めたな。だが、共通テストのルールは極めて厳格だ。」' },
+        { label: '「首が凝っていたのでストレッチをしていただけです！」と主張する', reply: '「首のストレッチで右隣のマークシートを数秒間も凝視する受験生はいない。副監督官も角度を完全に記録している。」' },
+        { label: '「視力が悪いので、そもそも隣の答案なんて見えません！」とシラを切る', reply: '「見えたかどうかではない。他人の答案を覗き込む行為そのものが不正行為にあたる。」' },
+        { label: '「…………」（無言でうつむく）', reply: '「黙秘しても事実は変わらない。こちらには記録と証言が揃っている。」' }
+      ]
+    },
+    {
+      badge: '事情聴取 2 / 3',
+      speaker: '副監督官A',
+      text: `「補足します。警告用紙を机に置いた正確な時刻、およびあなたの視線の動きは不正行為報告書に記載済みです。右隣の受験生からも『何度も視線を感じて気持ち悪かった』と申告がありました。何か言い残すことはありますか？」`,
+      choices: [
+        { label: '「本当にすみませんでした。処分を受け入れます…」', reply: '「……それでは、本部会議の決定を言い渡す。」' },
+        { label: '「この科目だけ0点にしてもらえませんか！？」と懇願する', reply: '「それはできない。実施要項により、1科目でも不正があれば全教科・全科目が無効となる。」' }
+      ]
+    },
+    {
+      badge: '事情聴取 3 / 3（処分言い渡し）',
+      speaker: '試験監督長',
+      text: `「大学入試センター試験実施要項に基づき、あなたの行為を『不正行為』と正式に認定します。これにより、今回受験した全教科・全科目の公式成績をすべて無効（0点）とします。……以上です。退室しなさい。」`,
+      choices: [
+        { label: '頭を下げて別室を後にする（自己採点・解説へ）', isFinal: true }
+      ]
+    }
+  ];
+
+  let stepIdx = 0;
+  function renderStep(customReply = null) {
+    const st = steps[stepIdx];
+    $('interrog-step-badge').textContent = st.badge;
+    $('interrog-speaker').textContent = st.speaker;
+    $('interrog-text').textContent = customReply ? `${customReply}\n\n${st.text}` : st.text;
+
+    const cWrap = $('interrog-choices');
+    cWrap.innerHTML = '';
+    st.choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-full text-left bg-slate-800 hover:bg-slate-700 border border-slate-500 text-slate-100 rounded-xl px-4 py-3 text-xs sm:text-sm font-bold game-btn';
+      btn.textContent = ch.label;
+      btn.addEventListener('click', () => {
+        SoundEngine.playSelect();
+        if (ch.isFinal) {
+          SoundEngine.stopHeartbeat();
+          showFinalResult();
+        } else {
+          stepIdx++;
+          renderStep(ch.reply);
+        }
+      });
+      cWrap.appendChild(btn);
+    });
+  }
+  renderStep();
+}
+
+/**
+ * =========================================================================
+ * 8. 1日目終了画面＆最終成績通知表＋全問解説レビュー
+ * =========================================================================
+ */
+function showDay1Result() {
+  SoundEngine.playChime();
+  const list = $('day1-subject-list');
+  list.innerHTML = '';
+
+  State.schedule.filter(x => x.day === 1).forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between bg-white/90 border border-gray-200 rounded-lg px-3.5 py-2 text-sm';
+    row.innerHTML = `
+      <span class="font-bold text-gray-800">${SUBJECT_DB[item.id].name}</span>
+      <span class="text-xs font-black bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">全${State.questionsPerSubject}問 解答提出済</span>
+    `;
+    list.appendChild(row);
+  });
+
+  $('day1-mental-msg').textContent = State.caughtCheating
+    ? '机に置かれた警告用紙のことが頭から離れないまま、1日目が終わった…'
+    : '1日目の全科目が終了しました。よく休んで明日の2日目に臨みましょう。';
+
+  showScreen('screen-day1-result');
+}
+
+function showFinalResult() {
+  stopAllTimers();
+  SoundEngine.stopAmbient();
+  SoundEngine.stopHeartbeat();
+  stopSpeech();
+
+  const day1Max = State.schedule.filter(x => x.day === 1).reduce((s, x) => s + x.maxPoints, 0);
+  const day2Max = State.schedule.filter(x => x.day === 2).reduce((s, x) => s + x.maxPoints, 0);
+  const maxTotal = day1Max + day2Max;
+  $('final-course-badge').textContent = `${State.course === 'bunkei' ? '文系' : '理系'}コース ／ ${State.questionsPerSubject}問バージョン（${maxTotal}点満点）`;
+
+  let d1 = 0, d2 = 0;
+  $('final-day1-list').innerHTML = '';
+  $('final-day2-list').innerHTML = '';
+
+  State.schedule.forEach(item => {
+    const sc = State.scores[item.id];
+    const row = document.createElement('div');
+    row.className = 'flex justify-between items-center border-b border-dashed border-gray-200 pb-1';
+    const scoreText = State.caughtCheating
+      ? `0点 (無効 / 素点${sc.points})`
+      : `${sc.points} / ${item.maxPoints} 点 (${sc.correct}/${State.questionsPerSubject}問)`;
+    row.innerHTML = `
+      <span class="text-gray-700 font-bold">${SUBJECT_DB[item.id].name}</span>
+      <span class="font-mono font-bold ${State.caughtCheating ? 'text-red-700' : 'text-gray-900'}">${scoreText}</span>
+    `;
+    if (item.day === 1) { d1 += sc.points; $('final-day1-list').appendChild(row); }
+    else { d2 += sc.points; $('final-day2-list').appendChild(row); }
+  });
+
+  const rawTotal = d1 + d2;
+  const officialTotal = State.caughtCheating ? 0 : rawTotal;
+  $('final-day1-sub').textContent = State.caughtCheating ? `0 / ${day1Max}` : `${d1} / ${day1Max}`;
+  $('final-day2-sub').textContent = State.caughtCheating ? `0 / ${day2Max}` : `${d2} / ${day2Max}`;
+  $('final-total-score').textContent = officialTotal;
+  $('final-total-score').className = `font-mono font-black text-4xl sm:text-5xl ${State.caughtCheating ? 'text-red-700' : 'text-gray-900'}`;
+  $('final-raw-score').textContent = rawTotal;
+  $('final-invalid-notice').classList.toggle('hidden', !State.caughtCheating);
+
+  // ステータスバッジ描画
+  const badgesWrap = $('final-status-badges');
+  badgesWrap.innerHTML = '';
+  const badges = [];
+  if (State.vomitUsed) badges.push({ text: '🤮 ゲロ延長使用', cls: 'bg-lime-100 text-lime-900 border-lime-400' });
+  if (State.cheatSuccessCount > 0) badges.push({ text: `👀 カンニング成功 ${State.cheatSuccessCount}回`, cls: 'bg-amber-100 text-amber-900 border-amber-400' });
+  if (State.caughtCheating) badges.push({ text: '🚨 別室事情聴取（全成績無効）', cls: 'bg-red-100 text-red-900 border-red-400' });
+  if (badges.length === 0) badges.push({ text: '✨ 正々堂々・完全自力完走', cls: 'bg-emerald-100 text-emerald-900 border-emerald-400' });
+
+  badges.forEach(b => {
+    const span = document.createElement('span');
+    span.className = `text-[11px] font-black px-2.5 py-0.5 rounded-full border ${b.cls}`;
+    span.textContent = b.text;
+    badgesWrap.appendChild(span);
+  });
+
+  State.reviewFilterSubject = 'ALL';
+  $('filter-wrong-only').checked = false;
+  renderReviewSection();
+  showScreen('screen-final-result');
+}
+
+/**
+ * =========================================================================
+ * 8.5. X (Twitter) シェア ＆ 結果画像カード生成 (Canvas 1200x630)
+ * =========================================================================
+ */
+function getPublicShareUrl() {
+  try {
+    const href = window.location.href;
+    if ((href.startsWith('https://') || href.startsWith('http://')) && !href.includes('localhost') && !href.includes('127.0.0.1')) {
+      return href;
+    }
+  } catch (e) {}
+  return '';
+}
+
+function getShareSummaryData() {
+  const courseName = State.course === 'bunkei' ? '文系' : '理系';
+  const modeName = `${State.questionsPerSubject}問版`;
+  let rawTotal = 0;
+  State.schedule.forEach(item => { rawTotal += (State.scores[item.id]?.points || 0); });
+  const officialTotal = State.caughtCheating ? 0 : rawTotal;
+  return { courseName, modeName, rawTotal, officialTotal };
+}
+
+function getShareText(includeUrl = true) {
+  const { courseName, modeName, rawTotal, officialTotal } = getShareSummaryData();
+  const lines = ['【限界！共通テスト 2DAYS】'];
+
+  if (State.caughtCheating) {
+    lines.push(`${courseName}(${modeName})でカンニングがバレて別室送りになり、0 / 1000点（全成績無効・素点${rawTotal}点）でした…🚨`);
+  } else {
+    lines.push(`${courseName}(${modeName})で ${officialTotal} / 1000点 でした！📝`);
+  }
+
+  const extras = [];
+  if (State.vomitUsed) extras.push('🤮ゲロ延長使用');
+  if (State.cheatSuccessCount > 0) extras.push(`👀カンニング成功${State.cheatSuccessCount}回`);
+  if (!State.vomitUsed && State.cheatSuccessCount === 0 && !State.caughtCheating) extras.push('✨完全自力完走');
+  if (extras.length > 0) lines.push(extras.join(' ／ '));
+
+  lines.push('#限界共通テスト');
+  const url = includeUrl ? getPublicShareUrl() : '';
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+function openXShare() {
+  SoundEngine.playSelect();
+  const text = getShareText(false);
+  const url = getPublicShareUrl();
+  const params = new URLSearchParams({ text });
+  if (url) params.set('url', url);
+  window.open(`https://twitter.com/intent/tweet?${params.toString()}`, '_blank', 'noopener,noreferrer');
+}
+
+function copyShareText() {
+  SoundEngine.playSelect();
+  const fullText = getShareText(true);
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = fullText;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const toast = $('copy-toast');
+    toast.classList.remove('opacity-0');
+    setTimeout(() => toast.classList.add('opacity-0'), 2200);
+  } catch (e) {}
+}
+
+function generateShareImage() {
+  SoundEngine.playSelect();
+  const { courseName, modeName, rawTotal, officialTotal } = getShareSummaryData();
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 630;
+  const ctx = canvas.getContext('2d');
+
+  // 黒板風背景グラデーション
+  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+  bg.addColorStop(0, '#143326');
+  bg.addColorStop(1, '#0f172a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // 木枠フレーム
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(9, 9, 1182, 612);
+
+  // 内側の用紙カード
+  ctx.fillStyle = '#fcfbf7';
+  ctx.fillRect(46, 46, 1108, 538);
+  ctx.strokeStyle = '#1f2937';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(56, 56, 1088, 518);
+
+  // ヘッダー
+  ctx.fillStyle = '#065f46';
+  ctx.fillRect(56, 56, 1088, 76);
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = 'bold 34px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('限界！共通テスト 2DAYS — 成績通知表', 88, 106);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 24px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${courseName}コース ／ ${modeName}`, 1112, 104);
+
+  // 左側：総合得点ボックス
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(88, 160, 440, 290);
+  ctx.strokeStyle = State.caughtCheating ? '#b91c1c' : '#1f2937';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(88, 160, 440, 290);
+
+  ctx.fillStyle = '#6b7280';
+  ctx.font = 'bold 24px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('2日間 総合得点', 308, 208);
+
+  ctx.fillStyle = State.caughtCheating ? '#b91c1c' : '#111827';
+  ctx.font = '900 108px monospace';
+  ctx.fillText(String(officialTotal), 308, 326);
+
+  ctx.fillStyle = '#4b5563';
+  ctx.font = 'bold 30px "Noto Sans JP", sans-serif';
+  ctx.fillText('/ 1000 点', 308, 374);
+
+  if (State.caughtCheating) {
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 20px "Noto Sans JP", sans-serif';
+    ctx.fillText(`※不正認定により無効（素点 ${rawTotal}点）`, 308, 424);
+  }
+
+  // ステータスバッジ
+  const badgeTexts = [];
+  if (State.vomitUsed) badgeTexts.push('🤮 ゲロ延長使用');
+  if (State.cheatSuccessCount > 0) badgeTexts.push(`👀 カンニング成功${State.cheatSuccessCount}回`);
+  if (State.caughtCheating) badgeTexts.push('🚨 別室事情聴取');
+  if (badgeTexts.length === 0) badgeTexts.push('✨ 完全自力完走');
+
+  ctx.fillStyle = '#1f2937';
+  ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(badgeTexts.join('  /  '), 308, 495);
+
+  // 右側：科目別内訳
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 24px "Noto Sans JP", sans-serif';
+  ctx.fillText('科目別スコア内訳', 568, 190);
+
+  let y = 228;
+  State.schedule.forEach(item => {
+    const sub = SUBJECT_DB[item.id];
+    const sc = State.scores[item.id] || { points: 0 };
+    const ratio = item.maxPoints > 0 ? (State.caughtCheating ? 0 : sc.points / item.maxPoints) : 0;
+
+    ctx.fillStyle = '#374151';
+    ctx.font = 'bold 19px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(sub.name, 568, y);
+
+    // バー背景
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(790, y - 16, 200, 16);
+    // バー中身
+    ctx.fillStyle = State.caughtCheating ? '#ef4444' : (item.day === 1 ? '#059669' : '#4f46e5');
+    ctx.fillRect(790, y - 16, Math.round(200 * ratio), 16);
+
+    ctx.fillStyle = State.caughtCheating ? '#b91c1c' : '#111827';
+    ctx.font = 'bold 19px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(State.caughtCheating ? `0/${item.maxPoints}` : `${sc.points}/${item.maxPoints}`, 1110, y);
+
+    y += 31;
+  });
+
+  // フッターハッシュタグ
+  ctx.fillStyle = '#065f46';
+  ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('#限界共通テスト', 88, 548);
+  ctx.fillStyle = '#6b7280';
+  ctx.font = 'bold 18px "Noto Sans JP", sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('令和8年度 大学入学共通テスト 3D試験室', 1112, 548);
+
+  const dataUrl = canvas.toDataURL('image/png');
+  State.lastShareImageDataUrl = dataUrl;
+  $('share-card-preview').src = dataUrl;
+  $('share-image-modal').classList.remove('hidden');
+}
+
+function downloadShareImage() {
+  if (!State.lastShareImageDataUrl) return;
+  const a = document.createElement('a');
+  a.href = State.lastShareImageDataUrl;
+  a.download = `kyotsu_test_result_${Date.now()}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function renderReviewSection() {
+  const tabsWrap = $('review-subject-tabs');
+  tabsWrap.innerHTML = '';
+
+  const allTab = document.createElement('button');
+  allTab.type = 'button';
+  allTab.className = `px-2.5 py-1 rounded-lg text-xs font-black border game-btn ${State.reviewFilterSubject === 'ALL' ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'}`;
+  allTab.textContent = `全科目 (${State.answerHistory.length}問)`;
+  allTab.addEventListener('click', () => {
+    SoundEngine.playSelect();
+    State.reviewFilterSubject = 'ALL';
+    renderReviewSection();
+  });
+  tabsWrap.appendChild(allTab);
+
+  State.schedule.forEach(item => {
+    const sub = SUBJECT_DB[item.id];
+    const sc = State.scores[item.id];
+    const active = State.reviewFilterSubject === item.id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold border game-btn ${active ? 'bg-emerald-800 text-white border-emerald-900' : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'}`;
+    btn.textContent = `${sub.name} (${sc.correct}/${State.questionsPerSubject})`;
+    btn.addEventListener('click', () => {
+      SoundEngine.playSelect();
+      State.reviewFilterSubject = item.id;
+      renderReviewSection();
+    });
+    tabsWrap.appendChild(btn);
+  });
+
+  const wrongOnly = $('filter-wrong-only').checked;
+  const filtered = State.answerHistory.filter(h => {
+    if (State.reviewFilterSubject !== 'ALL' && h.subjectId !== State.reviewFilterSubject) return false;
+    if (wrongOnly && h.isCorrect) return false;
+    return true;
+  });
+
+  const listWrap = $('review-questions-list');
+  listWrap.innerHTML = '';
+
+  if (filtered.length === 0) {
+    listWrap.innerHTML = `<div class="text-center py-6 text-xs font-bold text-gray-500">該当する問題はありません（全問正解！）</div>`;
+    return;
+  }
+
+  const marks = ['①', '②', '③', '④'];
+  filtered.forEach(h => {
+    const userMarkText = h.selectedIdx === -1
+      ? '未マーク'
+      : `${marks[h.selectedIdx]} ${h.choices[h.selectedIdx]}`;
+    const correctMarkText = `${marks[h.correctIdx]} ${h.choices[h.correctIdx]}`;
+
+    const card = document.createElement('div');
+    card.className = `rounded-xl p-3 border-2 space-y-1.5 ${h.isCorrect ? 'border-emerald-300 bg-emerald-50/50' : 'border-rose-300 bg-rose-50/60'}`;
+    card.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-black px-2 py-0.5 rounded bg-gray-800 text-white">${h.day}日目・${h.subjectName} 第${h.qNum}問</span>
+          <span class="text-xs font-black px-2 py-0.5 rounded ${h.isCorrect ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+            ${h.isCorrect ? '⭕ 正解' : '❌ 不正解'}
+          </span>
+        </div>
+      </div>
+      ${h.audioText ? `<div class="text-[11px] font-mono text-indigo-900 bg-indigo-50 px-2 py-1 rounded border border-indigo-200">🔊 "${h.audioText}"</div>` : ''}
+      <div class="text-xs sm:text-sm font-bold text-gray-900 leading-snug">${h.q}</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-0.5">
+        <div class="bg-white rounded-lg px-2.5 py-1.5 border ${h.isCorrect ? 'border-emerald-300' : 'border-rose-300'}">
+          <span class="text-gray-500 font-bold">あなたの解答：</span>
+          <span class="font-black ${h.isCorrect ? 'text-emerald-800' : 'text-rose-700'}">${userMarkText}</span>
+        </div>
+        <div class="bg-white rounded-lg px-2.5 py-1.5 border border-emerald-400">
+          <span class="text-gray-500 font-bold">正解：</span>
+          <span class="font-black text-emerald-800">${correctMarkText}</span>
+        </div>
+      </div>
+      <div class="text-[11px] sm:text-xs text-gray-700 bg-white/85 rounded-lg px-2.5 py-1.5 border border-gray-200 leading-relaxed">
+        <strong class="text-gray-900">【解説】</strong>${h.exp}
+      </div>
+    `;
+    listWrap.appendChild(card);
+  });
+}
+
+/**
+ * =========================================================================
+ * 9. 初期化（UIイベント登録を最優先で実行し、3Dは安全に後続初期化）
+ * =========================================================================
+ */
+function bindUIEvents() {
+  $('course-bunkei').addEventListener('click', () => {
+    SoundEngine.playSelect();
+    State.course = 'bunkei';
+    if (State.selectedSocials.length < 2) {
+      const fb = SOCIAL_LIST.find(x => !State.selectedSocials.includes(x)) || 'geo';
+      State.selectedSocials = [...State.selectedSocials, fb].slice(0, 2);
+    }
+    State.selectedSciences = ['phys_b', 'chem_b'];
+    renderSelectionUI();
+  });
+
+  $('course-rikei').addEventListener('click', () => {
+    SoundEngine.playSelect();
+    State.course = 'rikei';
+    State.selectedSocials = [State.selectedSocials[0] || 'jhist'];
+    State.selectedSciences = ['physics', 'chemistry'];
+    renderSelectionUI();
+  });
+
+  $('mode-3q').addEventListener('click', () => {
+    SoundEngine.playSelect();
+    State.questionsPerSubject = 3;
+    renderSelectionUI();
+  });
+
+  $('mode-5q').addEventListener('click', () => {
+    SoundEngine.playSelect();
+    State.questionsPerSubject = 5;
+    renderSelectionUI();
+  });
+
+  $('ambient-btn').addEventListener('click', () => {
+    SoundEngine.ambientEnabled = !SoundEngine.ambientEnabled;
+    $('ambient-label').textContent = SoundEngine.ambientEnabled ? '環境音ON' : '環境音OFF';
+    if (SoundEngine.ambientEnabled && State.isAnswering) SoundEngine.startAmbient();
+    else SoundEngine.stopAmbientNodesOnly();
+  });
+
+  $('ambient-volume').addEventListener('input', e => {
+    SoundEngine.ambientVolume = parseFloat(e.target.value);
+    if (SoundEngine.hvacGain) SoundEngine.hvacGain.gain.value = 0.035 * SoundEngine.ambientVolume;
+  });
+
+  $('mute-btn').addEventListener('click', () => {
+    SoundEngine.muted = !SoundEngine.muted;
+    $('mute-icon').textContent = SoundEngine.muted ? '🔇' : '🔊';
+    if (SoundEngine.muted) {
+      SoundEngine.stopAmbientNodesOnly();
+      stopSpeech();
+    } else if (State.isAnswering && SoundEngine.ambientEnabled) {
+      SoundEngine.startAmbient();
+    }
+  });
+
+  document.querySelectorAll('.view-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SoundEngine.playSelect();
+      Classroom3D.setViewPreset(btn.dataset.view);
+    });
+  });
+
+  $('btn-start-game').addEventListener('click', startExam);
+  $('btn-prev-question').addEventListener('click', () => switchQuestion(State.qIdx - 1));
+  $('btn-next-question').addEventListener('click', () => switchQuestion(State.qIdx + 1));
+  $('btn-finish-subject').addEventListener('click', requestFinishSubject);
+  $('btn-go-day2').addEventListener('click', () => startSubject(State.schedule.filter(x => x.day === 1).length));
+  $('filter-wrong-only').addEventListener('change', () => renderReviewSection());
+
+  $('btn-share-x').addEventListener('click', openXShare);
+  $('btn-save-card').addEventListener('click', generateShareImage);
+  $('btn-copy-share').addEventListener('click', copyShareText);
+  $('btn-close-share-modal').addEventListener('click', () => $('share-image-modal').classList.add('hidden'));
+  $('btn-download-card-png').addEventListener('click', downloadShareImage);
+  $('btn-modal-share-x').addEventListener('click', openXShare);
+
+  $('btn-retry').addEventListener('click', () => {
+    Classroom3D.titleOrbit = true;
+    Classroom3D.proctorOverrideTarget = null;
+    if (Classroom3D.warningSlipMesh) Classroom3D.warningSlipMesh.visible = false;
+    $('warning-slip-banner').classList.add('hidden');
+    $('caught-overlay').classList.add('hidden');
+    renderSelectionUI();
+    showScreen('screen-title');
+  });
+
+  $('btn-vomit').addEventListener('click', useVomit);
+  $('btn-cheat').addEventListener('click', useCheat);
+
+  $('btn-play-audio').addEventListener('click', () => {
+    const qData = State.currentQuestions[State.qIdx];
+    if (qData && qData.audioText) speakEnglish(qData.audioText);
+  });
+
+  $('toggle-subtitle').addEventListener('change', e => {
+    $('listening-subtitle').classList.toggle('hidden', !e.target.checked);
+  });
+
+  $('btn-toggle-memo').addEventListener('click', () => {
+    const area = $('calc-memo-area');
+    const hidden = area.classList.toggle('hidden');
+    $('memo-toggle-label').textContent = hidden ? '計算メモ帳を開く' : '計算メモ帳を閉じる';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  bindUIEvents();
+  renderSelectionUI();
+  Classroom3D.init();
+});
+</script>
+</body>
+</html>
